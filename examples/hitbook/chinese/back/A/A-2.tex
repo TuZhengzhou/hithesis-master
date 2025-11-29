@@ -1,0 +1,65 @@
+\begin{proof}
+    在随机预言机模型（ROM）中，本证明描述一个模拟器 \(\mathcal{S}\)，它通过编程随机预言机并利用陷门信息 \(\beta \in \mathbb{Z}_p\)，能够完美模拟证明。  
+    对于给定的承诺 \(C\in \mathbb{G}_1\) 和集合 \( \Phi := (\phi_1, \phi_2, \dots, \phi_m) \)，\(\mathcal{S}\) 的工作流程如下：\\
+    
+    \noindent
+    - 计算 \( \textcolor{black}{\bar{C}_b = \bar{g}^{\theta_b} \in \mathbb{G}_2 } \)，其中 \( \textcolor{black}{\theta_b} \sample \mathbb{Z}_p \)；\\
+    - 采样 \( \boldsymbol{s} := (s_1, \dots, s_n) \sample \mathbb{Z}_p^n \)，\( \boldsymbol{t} := (t_1, \dots, t_n) \sample \mathbb{Z}_p^n \)；\\
+    - 对 \( i \in [2, n] \) 采样 \( u_i \sample \mathbb{Z}_p \)，并采样 \( \boldsymbol{\delta} := (\delta_{eq}, \delta_{b}, \delta_{o}, \delta_{d2}, \delta_{d1}, \delta_{\phi}) \sample \mathbb{Z}_p^6\)；\\
+    - 令 \(\delta_{o,i} = \delta_{o}\) 且 \(\delta_{\phi,i} = \delta_{\phi}\)，其中 \(i \in [m]\)；\\
+    - 令 \( \delta_{o,i} = \delta_{\phi,i} = \phi_i = 0\)，其中 \(i \in [m+1, n]\)；\\
+    - 计算 
+    \begin{align*}
+        \mu_1 &= \textcolor{orange}{\frac{\delta_{\phi} \cdot \beta^n - \delta_{d2} \cdot \beta^{n-1} - \sum_{i=2}^n \delta_{d1} \cdot u_i \cdot \beta^{n+1-i}}{\theta_b  \delta_b + \sum_{i=1}^{n}(\delta_{eq} t_i )  \cdot \beta^{n+1-i}}} \\
+        \mu_2 &= \textcolor{brown}{\frac{\delta_o \cdot \beta^{n}}{\theta_b  \delta_b + \sum_{i=1}^{n}(\delta_{eq} t_i )  \cdot \beta^{n+1-i}}}
+    \end{align*} 
+    - 计算 \( \textcolor{black}{C_s = C^{\mu_1} \cdot g_1^{\mu_2} \cdot g^{\gamma}} \)，其中 \( \gamma \sample \mathbb{Z}_p \)；\\
+    - 计算
+    \[
+    \pi =  \textcolor{black}{\left( g^{\theta_b \delta_b} \cdot \prod_{i=1}^{n} g_{i}^{- \delta_{eq} \cdot t_i} \right)^{\gamma} \cdot \left(\prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b} ) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i}} \right)^{\theta_b}}
+    \]
+    - 对随机预言机进行编程，使其满足：
+    \begin{itemize}
+        \item \( \boldsymbol{s} := (s_1, \dots, s_n) = H_s(C, \textcolor{black}{\bar{C}_b}) \)；
+        \item \( \boldsymbol{t} := (t_1, \dots, t_n) = H_t(\boldsymbol{s}, C, \textcolor{black}{\bar{C}_b, C_s}) \)；
+        \item \( u_i = H_u(i, [2, n], C, \textcolor{black}{\bar{C}_b, C_s}) \in \mathbb{Z}_p \)，其中 \( i \in [2, n] \)；
+        \item \( \boldsymbol{\delta} := (\delta_{eq}, \delta_{b}, \delta_{o}, \delta_{d2}, \delta_{d1}, \delta_{\phi}) = H_{\text{agg}}(C, \textcolor{black}{\bar{C}_b, C_s}) \)。
+    \end{itemize}
+    
+    注意，\(\mu_1\) 和 \(\mu_2\) 的分母在 \( \mathbb{Z}_p \) 上均匀分布，且以概率 \(1 - 1/p\) 非零；
+    \(\bar{C}_b\) 与 \(C_s\) 分别在 \(\mathbb{G}_2\) 与 \(\mathbb{G}_1\) 上均匀分布；
+    并且 \( \pi \) 不包含 \(g_{n+1}\) 项。
+    
+    这将生成一个有效的证明 \(\boldsymbol{\pi}:=(\textcolor{black}{\bar{C}_b, C_s}, \pi)\)。
+    具体而言，\(\pi\) 满足验证等式 (\ref{eq:final_check})，因为有\footnote{此处不同颜色用于增强可读性与理解。}：
+    \begin{align*}
+         \textcolor{orange}{\bar{g}_n^{\delta_{\phi}} \cdot \bar{g}_{n-1}^{- \delta_{d2}} \cdot \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i} } & = \textcolor{orange}{(\bar{C}_b^{{\delta_b}} \cdot \prod_{i=1}^{n} \bar{g}_i^{\delta_{eq} \cdot t_i})^{\mu_1}}  \\
+         \textcolor{brown}{\bar{g}_n^{\delta_{o}}} & = \textcolor{brown}{(\bar{C}_b^{{\delta_b}} \cdot \prod_{i=1}^{n} \bar{g}_i^{\delta_{eq} \cdot t_i})^{\mu_2}}
+    \end{align*}
+    因此式 \eqref{eq:final_check} 左侧经推导可得到右侧，如下：
+    \begin{align*}
+          & 
+            \frac
+            {e( \textcolor{black}{C_s^{\delta_b} \cdot \prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b} ) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i} }, \bar{C}_b} )} 
+            {e ( C, \bar{g}_n^{\delta_{\phi}} \bar{g}_{n-1}^{- \delta_{d2}}  \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i} ) \cdot e (  C_s, \textcolor{red}{\prod_{i=1}^{n} \bar{g}_i^{\delta_{eq} \cdot t_i}, }) \cdot e (g_n^{\delta_o}, \bar{g}_1)}
+            \\ 
+          & \quad  = \frac
+            {e( C_s, \, \bar{C}_b^{{\delta_b}} \cdot \textcolor{red}{\prod_{i=1}^{n} \bar{g}_i^{- \delta_{eq} \cdot t_i}} ) \cdot e( \textcolor{black}{\prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b} ) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i} }, \bar{C}_b} ) }  
+            {e ( C, \bar{g}_n^{\delta_{\phi}} \bar{g}_{n-1}^{- \delta_{d2}}  \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i} )  \cdot e (g_n^{\delta_o}, \bar{g}_1)}
+          \\
+          & \quad  = \frac
+            {e(C^{\textcolor{orange}{\mu_1}} g_1^{\textcolor{brown}{\mu_2}} g^{\gamma}, \bar{C}_b^{{\delta_b}} \prod_{i=1}^{n} \bar{g}_i^{- \delta_{eq} \cdot t_i} ) \cdot e( \textcolor{black}{\prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b} ) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i} }, \bar{C}_b} ) } 
+            {e ( C, \bar{g}_n^{\delta_{\phi}} \cdot \bar{g}_{n-1}^{- \delta_{d2}} \cdot \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i} ) \cdot e (g_n^{\delta_o}, \bar{g}_1)} \\
+          & \quad = \frac
+            {e( C, \textcolor{orange}{(\bar{C}_b^{{\delta_b}} \cdot \prod_{i=1}^{n} \bar{g}_i^{- \delta_{eq} \cdot t_i})^{\mu_1}})} 
+            {e ( C, \textcolor{orange}{\bar{g}_n^{\delta_{\phi}} \cdot \bar{g}_{n-1}^{- \delta_{d2}} \cdot \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i}} ) } 
+            \cdot \frac
+            {e( g_1, \textcolor{brown}{(\bar{C}_b^{{\delta_b}} \cdot \prod_{i=1}^{n} \bar{g}_i^{- \delta_{eq} \cdot t_i})^{\mu_2}} )}{e( \textcolor{brown}{g_n^{\delta_o}}, \bar{g}_1 ) } \\
+          & \quad  \quad  \cdot 
+             e( ( g^{\theta_b \cdot \delta_b} \cdot \prod_{i=1}^{n} g_i^{- \delta_{eq} \cdot t_i} )^{\gamma}, \bar{g} )  
+            \cdot e ( \textcolor{black}{(\prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b} ) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i} })^{\theta_b} , \bar{g}} ) \\
+          & \quad  = e(\pi, \bar{g})
+        \end{align*}  
+        
+    \end{proof}
+    

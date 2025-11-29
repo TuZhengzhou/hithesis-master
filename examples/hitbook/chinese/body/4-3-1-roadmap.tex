@@ -1,0 +1,38 @@
+本章以模块化方式构建可链接环签名(LRS)方案。给定环 \(\mathsf{R} := (\phi_1, \ldots, \phi_m)\) 与作用域字符串 \(\mathsf{sc}\)，
+当签名者希望对消息 \(\mathsf{m}\) 进行签名时，其核心思想是将四个功能模块——集合成员证明、私钥知识证明、链接元素正确性证明与消息绑定——通过零知识方式有机组合起来。整个交互与设计流程如下。
+
+\vspace{0.6em}
+\noindent\textbf{(1) 集合成员关系证明.}  
+签名者首先针对自身的公钥元素 \(\phi_\ell \in \mathsf{R}\) 生成集合成员关系证明。该过程通过调用 \(\text{SMA}\) 的 \textsf{Prove} 算法实现：  
+签名者计算其公钥哈希值 \(\phi_\ell\) 的 Pedersen 承诺 \(C\)，并利用 \(\text{SMA}\) 生成证明 \(\pi_{\text{SMA}}\)。由于承诺 \(C\) 具备完美隐藏性，且 \(\text{SMA}\) 满足零知识性，验证者在验证证明的同时无法获知签名者在环中的具体位置。
+
+\vspace{0.6em}
+\noindent\textbf{(2) 链接元素的生成.} 
+签名者利用其私钥 \(\mathsf{sk}\) 与作用域字符串 \(\mathsf{sc}\) 计算链接元素\(L = \mathcal{H}_{L}(\mathsf{sc}, \mathsf{sk})\)，其中 \(L\) 仅依赖于私钥与作用域字符串，从而在相同作用域下保持可链接性，而在不同作用域间保持独立性。
+
+\vspace{0.6em}
+\noindent\textbf{(3) 私钥知识与一致性保证.}  
+注意到环 \(\mathsf{R}\) 是公开的，因此仅基于公开公钥生成集合成员关系证明是平凡的——任何人都能构造出一个可通过验证的证明。为防止这种伪造，引入 \(\mathsf{cc}\Pi\)，对于给定公开输入 \((L, \mathsf{sc})\) 和证据 \((\phi_\ell^{*}, \mathsf{sk}_\ell)\)，证明以下计算的正确性：
+\[
+L = \mathcal{H}_{L}(\mathsf{sc}, \mathsf{sk}_\ell) 
+\quad \text{且} \quad 
+\phi_\ell^{*} = \mathcal{H}_{\phi}(\mathcal{M}(\mathsf{sk}_\ell))。
+\]
+\(\mathsf{cc}\Pi\) 输出对 \(\phi_\ell^{*}\) 的承诺 \(C'\) 及其证明 \(\pi_{\mathsf{cc}}\)，从而在零知识条件下证明签名者确实掌握与 \(\phi_\ell^{*}\) 对应的合法私钥。  
+
+然而，仅凭 \(\mathsf{cc}\Pi\) 与 \(\text{SMA}\) 的证明仍无法保证二者承诺的对象一致——即尚不能确认 \(C\) 与 \(C'\) 是否对应同一 \(\phi_\ell\)。因此，签名者进一步调用 \(\mathsf{lk}\Pi\)，用以证明两个承诺确实对应相同的隐藏值，从而实现跨模块一致性。
+
+值得注意的是，\(\mathsf{cc}\Pi\) 所证明的语句仅依赖于公开映射 \(\mathcal{M}\) 及哈希函数 \(\mathcal{H}_{\phi}, \mathcal{H}_{L}\)，
+与具体环结构无关；类似地，\(\mathsf{lk}\Pi\) 所证明的关系亦独立于环，从而提升方案的可复用性与通用性。
+
+\vspace{0.6em}
+\noindent\textbf{(4) 消息绑定与签名生成.}  
+为确保签名与消息绑定，本文在注记~\ref{remark:sma-prove-verify-syntax-extend}中扩展 \(\text{SMA}\) 的语法，使其 \textsf{Prove} 与 \textsf{Verify} 算法可额外接受一个输入标签。在本方案中，该标签即为待签消息 \(\mathsf{m}\)，用于为证明生成过程引入消息相关的随机性\footnote{基于消息本身导出签名随机性的思想可追溯至~\cite{groth2015one, johnson2001elliptic}。}。
+完成所有子证明后，签名者输出最终签名：
+\[
+\sigma := (C, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L)。
+\]
+
+\vspace{0.6em}
+\noindent\textbf{(5) 验证与可链接性.}  
+在验证阶段，验证者针对消息 \(\mathsf{m}\)、环 \(\mathsf{R}\) 与作用域字符串 \(\mathsf{sc}\)，分别独立验证签名中包含的各个子证明，仅当所有验证均通过时才接受签名。可链接性则通过比较不同签名中的链接元素 \(L\) 来实现：若两份签名具有相同的 \(L\)，则可判定它们由同一签名者在相同作用域下生成。

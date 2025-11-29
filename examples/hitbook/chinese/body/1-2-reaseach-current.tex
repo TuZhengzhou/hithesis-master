@@ -1,0 +1,50 @@
+本章首先介绍现有环签名协议的研究趋势，特别是针对更小签名长度和更高验证效率的需求，探讨现有研究中的效率提升方法。随后，简要介绍环签名中扩展属性的相关研究进展。
+
+\subsection{环签名协议及其效率提升研究}
+
+2001 年，Rivest 等人首次提出环签名的形式化概念~\cite{rivest2001leak}，其基本思想是签名者利用环中其他成员的公钥构造一个环等式，然后使用自己的私钥完成特定计算，完成环等式的闭环。许多后续工作采取了与 Rivest 等人的环等式类似的构造理念~\cite{Abe2002one,bresson2002threshold,liu2004linkable}。其中，Abe 等人~\cite{Abe2002one}提出了一种环签名的通用构造，他们的环签名方案基于包含“承诺-挑战-响应”三个步骤的 Type-T 签名，其创新之处是允许同时使用基于RSA 和基于离散对数的公钥，并且在使用单一类型密钥时比[\citenum{rivest2001leak}]中的方案更加高效。另一类早期的环签名方案~\cite{bresson2002threshold,tsang2004separable,fujisaki2007traceable} 则是结合 Chaum 等人提出的不可否认签名~\cite{chaum1990zero} 和 Cramer 等人的 Or-Proof 技术~\cite{cramer1994proofs}进行构造。尽管基于环等式和 Or-Proof 的环签名具有创新性，这些方法的签名长度和验证开销都与环的大小成线性关系，限制了其在实际应用中的可行性。
+
+累加器技术允许签名者将$n$公钥“压缩”成一个常数大小的值，同时提供一个证据，表明签名者的公钥在该公钥集合中。基于累加器的环签名的优点是签名长度较小。一些环签名基于 RSA 累加器或配对累加器，他们具有常数签名长度。Dodis 等人提出首个常数签名长度的环签名方案~\cite{dodis2004anonymous}。该方案基于单项域累加器，在强 RSA 假设下进行了具体的实现，并在随机预言机模型中证明了安全性。次年，Nguyen 提出了一种基于双线性配对(Bilinear Pairing)的累加器方案，并利用该累加器构造了一个常数签名长度的基于身份的环签名方案，其安全性同样依赖于随机预言机模型~\cite{nguyen2005accumulators}。在[\citenum{dodis2004anonymous,nguyen2005accumulators}]中，签名者和验证者需要在签名前计算环中成员的累加值(分别为组私钥和组公钥)，其计算开销与环大小成正比，就可以在恒定的时间内生成/验证许多后续签名。Qin 等人提出一种新的基于双线性配对和累加器的常数大小环签名方案，该方案在随机预言机模型下是安全的，但其验证时需要执行与环大小成正比的配对运算~\cite{qin2018practical}。另一些环签名使用了默克尔树结构的累加器~\cite{backes2019ring,haque2022logarithmic}，其签名长度与环成员数量成对数关系。2019 年，Backes 等人基于默克尔树累加器和证据不可区分证明，首次提出了不依赖可信设置或随机预言机模型的环签名~\cite{backes2019ring}。其方案可以从标准假设中实例化，签名的大小尽在环成员数量中以对数方式增长。
+
+除了累加器技术，另一种构造高效环签名的主要方法是利用零知识证明。零知识证明是一种允许互不信任的通信双方之间证明某个命题的有效性，同时不泄露任何额外信息密码学工具。基于零知识证明的环签名将环签名构造拆分为私钥知识证明和公钥集合成员证明两部分，分别证明签名者拥有某个公钥对应的私钥，且该公钥在环成员列表中。Groth 等人\cite{groth2015one}构造一个三轮的 Sigma 协议，用于证明承诺列表中至少有一个承诺打开为0。他们用该证明系统实例化环签名，得到了对数大小的环签名方案。同年，Bose 等人~\cite{bose2015constant}基于[\citenum{kate2010constant}]中的多项式承诺方案和 Groth-Sahai 非交互式零知识证明系统[\citenum{groth2008efficient}]提出了一种通用的常数签名长度环签名构造方案。
+
+2021 年，Yuen 等人\cite{yuen2021dualring}提出引入了一种新的通用环签名结构，称为 DualRing。与最初采用单个环等式的结构的环签名不同，DualRing 由承诺环和挑战环两个环组成，每个环都只进行简单的群运算，这允许通过诸如 Bulletproofs~\cite{bunz2018bulletproofs}之类的内积知识论证系统将签名长度压缩为对数大小，但其验证时间仍然具有线性复杂度。次年，Bootle等人~\cite{bootle2022dualdory}通过集成改进的预处理参数，改进了 DualRing，将环签名的验证中的群幂运算从线性复杂度降低至对数复杂度。最近，Hui 等人在配对设置下提出了一种具有对数验证时间的可链接环签名方案，并减少了 Ommiring~\cite{lai2019omniring}的验证过程中$50\%$的群幂运算，进一步提升了验证效率~\cite{hui2024llring}。
+
+\subsection{环签名协议扩展属性研究}
+
+2002 年，Bresson 等人提出 t-out-of-N 门限环签名方案~\cite{bresson2002threshold}，其结合了 Rivest等人的环签名方案和 Desmedt 的门限思想~\cite{desmedt1991shared}，是首个门限环签名。Liu 等人首次提出了可链接环签名的概念~\cite{liu2004linkable}，并提出第一个可链接环签名方案，使得任何人都能够判断两个环签名是否由同一签名者生成。Tsang 等人将可链接的概念扩展到门限环签名，设计出一种可分离的可链接门限环签名方案~\cite{tsang2004separable}。 2007 年，Fujisaki 等人提出了可跟踪环签名方案~\cite{fujisaki2007traceable}，用以限制环签名的“过度”匿名性(如恶意或不负责任的签名者行为)。在这种方案中，环成员可以匿名地为一个社会事件或者选举发表意见，但只能发表一次。如果该成员为另一个不同的意见生成环签名，其身份将立即暴露。其方案依赖于随机预言机模型，签名长度随环成员数量线性增长。同年，Liu 等人提出了一种可撤销环签名方案\cite{liu2007revocable}，该方案允许真实签名者任意形成环，同时允许一组授权者撤销签名者的匿名性。[\citenum{fujisaki2007traceable,liu2007revocable}]都提供了撤销匿名性的机制，但方式不同：前者设计了一个“触发器”来激活撤销功能，而后者则赋予授权者持续的撤销权力。2011 年，Fujisaki~\cite{fujisaki2012sub}基于 Groth 等人的证据不可区分证明~\cite{groth2008efficient}，提出了第一个在公共参考字符串模型中不依赖随机预言机的安全可追踪环签名方案，其签名长度为$O(\sqrt{n})$，其中$n$是环中的用户数。
+
+2016 年，Bultel 等人~\cite{bultel2016k}扩展了可追踪环签名的概念，提出$k$次完全可追踪环签名，使得同一用户产生的所有签名都是可追踪的，当且仅当他产生超过$k$哥签名。 2022 年，基于 Backes 等人的工作~\cite{backes2019ring}，Haque 等人\cite{haque2022logarithmic}提出了首个在标准模型下，签名长度与环成员数量呈对数关系的门限环签名方案，且该方案无需签名者之间的相互交互。同年，Bootle 等人~\cite{bootle2022dualdory}构建了第一个不需要任何可信机制的、具有对数签名长度和验证代价的可链接环签名。在可链接性方面，该方案可以根据需求链接同一签名者的不同信息，或限制为链接相同信息。
+
+\subsection{研究现状总结}
+
+% RingCT 3.0 for Blockchain Conffdential Transaction: Shorter Size and Stronger Security
+% Omniring: Scaling Private Payments Without Trusted Setup.
+% Concise linkable ring signatures and forgery against adversarial keys
+
+\begin{table*}[h]\small
+\centering
+\caption{现有环签名方案比较}
+\label{table:ring_signature_comparison}
+\begin{tabular}{@{}ccccc@{}}
+    \toprule
+    \textbf{方案} & \textbf{核心技术} & \textbf{模型} & \textbf{签名长度} & \textbf{验证主要开销} \\ 
+    \midrule
+    {[\citenum{rivest2001leak,Abe2002one,bresson2002threshold,liu2004linkable}]} & 环等式 & ROM & $O(n)$ & $O(n)$ hash/enc \\
+    {[\citenum{dodis2004anonymous,nguyen2005accumulators,qin2018practical}]} & RSA/配对累加器 & ROM & $O(1)$ & $O(n)$ exp/pairing \\
+    {[\citenum{backes2019ring,haque2022logarithmic}]} & 默克尔树累加器 & 标准模型 & $O(\log n)$ & $O(n)$ hash\\
+    {[\citenum{yuen2021dualring}]} & DualRing & 标准模型 & $O(\log n)$  & $O(n)$ exp\\
+    {[\citenum{bootle2022dualdory,hui2024llring}]} & DualRing + 静态环 & 标准模型 & $O(\log n)$ & $O(\log n)$ exp\\
+    {[\citenum{groth2015one}]} & 零知识证明 & ROM & $O(\log n)$ & $O(\frac{n}{\log n})$ exp\\
+    {[\citenum{bose2015constant}]}  & 零知识证明 & ROM & $O(1)$ & $O(n)$ exp\\
+    \bottomrule
+\end{tabular}
+\end{table*}
+
+从上一节看出，现有的环签名协议主要基于环等式、累加器、DualRing 和零知识证明。表 \ref{table:ring_signature_comparison} 对现有的环签名协议进行了简单比较。表中$n$表示环成员数量，ROM 表示随机预言机模型，hash 表示哈希函数，enc 表示对称密码中的加密函数，exp 表示群幂运算，pairing 表示双线性配对运算。
+
+基于环等式的环签名具有线性复杂度的签名长度，由于其环结构中往往包含哈希函数或对称密钥函数，这使得签名难以进一步缩短。基于 DualRing 结构的环签名使用两个单独的环进行简单的群运算，这允许使用内积知识论证将签名长度缩短到对数复杂度，并进一步使用预处理参数将验证中的群幂运算减少到对数复杂度。由于 DualRing 结构的环签名依赖于内积知识论证，其签名长度和验证开销难以进一步优化。基于累加器的方案能够实现常数复杂度(基于 RSA累加器或配对累加器)或对数复杂度(基于默克尔树)的签名长度，然而其存在固有的问题——其验证者需要环成员的累加值来完成验证，但计算累加值需要执行与环成员数量成正比的复杂运算(群幂、配对或哈希运算)。文献[\citenum{qin2018practical}]中，验证者自行计算累加值，使得验证需要执行线性复杂度的配对运算；[\citenum{dodis2004anonymous,nguyen2005accumulators}]提出可以使用固定的环，从而只需执行单次累加值计算。但这并没有从根本上解决问题，并且与环签名中签名者随机选取环成员的特性相悖。 
+
+基于零知识证明的环签名，通常将环签名的构造拆分为公钥的集合成员证明和私钥的知识证明，并将产生的证明也作为环签名的一部分。这样的拆分允许分别采用最佳的技术进行证明，以获得最佳的签名长度和验证效率。其中，私钥的知识证明部分仅使用签名者的公私钥，与环中其他成员无关，可以将其证明过程描述为算数电路，然后使用较为成熟的用于算数电路可满足性证明的高效零知识证明。相对的，公钥的集合成员证明涉及所有环成员的公钥，若使用平凡的证明思路，其生成的证明长度和验证复杂度(主要是群幂、配对运算)将会与环成员数量相关，不能满足区块链对高效环签名的需求。因此，从环签名本身角度来讲，公钥集合成员证明中的证明长度缩减、验证效率提升是研究的重点。
+
+环签名技术在应用需求推动下扩展出多种扩展属性。其中，门限环签名可以用于确保交易得到多个授权签名才能成立，可链接环签名使得外部观察者能够判断签名是否来自同一签名者，可追踪环签名使得外部观察者能够揭露恶意签名者的真实身份，限制签名者滥用匿名性。本课题在环签名的扩展属性方面，主要研究在保持环签名上述高效性能的前提下实现可链接性质。

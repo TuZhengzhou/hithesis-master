@@ -1,0 +1,161 @@
+接下来介绍LRS可链接环签名方案的各个算法具体实现。
+
+\begin{algorithm}[!h]
+    \caption{\textsf{LRS.Setup}$(1^\lambda, 1^n)$}
+    \label{alg:lrs-setup}
+    \KwIn{安全参数 \( \lambda \)，环大小上界 \( n \)}
+    \KwOut{公共参数 \( \mathsf{pp} := (\mathsf{ek}, \mathsf{vk}) \)}
+    抽取双线性群 \( \mathcal{G} := (p, \GF, \GS, \mathbb{G}_T, e) \)\;
+    选取公开映射 \( \mathcal{M} \) 以及哈希函数 \( \mathcal{H}_{\phi}, \mathcal{H}_{L} \)\;
+    计算 \( \mathsf{pp}_{\text{SMA}} := (\mathsf{crs}, \mathsf{ck}, \boldsymbol{H}) \gets \text{SMA}.\textsf{PP-Gen}(1^\lambda, 1^n, \mathcal{G}) \)\;
+    计算 \( (\mathsf{ck}_{cc}, \mathsf{ek}_{cc}, \mathsf{vk}_{cc}) \gets \mathsf{cc}\Pi.\mathsf{KG}(1^\lambda, \mathcal{G}, \mathcal{R}_{\mathsf{kos}}) \)\;
+    计算 \( (\mathsf{ek}_{lk}, \mathsf{vk}_{lk}) \gets \mathsf{lk}\Pi.\mathsf{KG}(1^\lambda, \mathcal{G}, \mathcal{R}_{\mathsf{link}}, \mathsf{ck}_{cc}, \mathsf{ck}) \)\;
+    令 \( \mathsf{ek} := (\mathsf{pp}_{\text{SMA}}, \mathsf{ek}_{cc}, \mathsf{ek}_{lk}) \)，
+        \( \mathsf{vk} := (\mathsf{pp}_{\text{SMA}}, \mathsf{vk}_{cc}, \mathsf{vk}_{lk}) \)\;
+    \Return \( \mathsf{pp} := (\mathsf{ek}, \mathsf{vk}) \)\;
+\end{algorithm}
+
+\(\mathsf{Setup}\) 在算法~\ref{alg:lrs-setup}中定义。在 \(\mathsf{Setup}\) 算法中，给定安全参数 \(\lambda\) 与环大小上界 \(n\)，首先选取双线性群 \(\mathcal{G}\)。为保证各构件之间的兼容性，要求 \(\text{SMA}\)、\(\mathsf{cc}\Pi\) 与 \(\mathsf{lk}\Pi\) 均在同一双线性群上运行，这一点通过在它们各自的初始化算法中显式传入 \(\mathcal{G}\) 予以体现。LRS 框架的公共参数 \(\mathsf{pp}\) 包含 \(\text{SMA}\)、\(\mathsf{cc}\Pi\) 与 \(\mathsf{lk}\Pi\) 的公共参数。
+
+\begin{algorithm}[!h]
+    \caption{\textsf{LRS.KeyGen}$(\mathsf{pp})$}
+    \label{alg:lrs-keygen}
+    \KwIn{公共参数 \( \mathsf{pp} \)}
+    \KwOut{密钥对 \( (\mathsf{sk}, \mathsf{pk}) \) ，其中 \( \mathsf{pk}=(\mathsf{pk}', \phi) \)}
+    抽取私钥 \( \mathsf{sk} \sample \mathbb{Z}_p \)\;
+    计算 \( \mathsf{pk}' \gets \mathcal{M}(\mathsf{sk}) \)\;
+    计算 \( \phi \gets \mathcal{H}_{\phi}(\mathsf{pk}') \in \mathbb{Z}_p \)\;
+    \Return \( (\mathsf{sk}, \mathsf{pk}:=(\mathsf{pk}', \phi)) \)\;
+\end{algorithm}
+
+\(\mathsf{KeyGen}\) 在算法~\ref{alg:lrs-keygen}中定义，由用户独立执行，用于生成其公私钥。给定公共参数 \(\mathsf{pp}\)，随机抽取私钥 \(\mathsf{sk} \sample \mathbb{Z}_p\)，计算 \(\mathsf{pk}' \gets \mathcal{M}(\mathsf{sk})\)，继而计算 \(\phi \gets \mathcal{H}_{\phi}(\mathsf{pk}') \in \mathbb{Z}_p\)。最终输出密钥对 \((\mathsf{sk}, \mathsf{pk}:=(\mathsf{pk}', \phi))\)。
+  
+\begin{algorithm}[!h]
+    \caption{\textsf{LRS.Sign}$(\mathsf{pp}, \mathsf{sk}, \mathsf{m}, \mathsf{sc}, \mathsf{R}:=(\phi_1,\dots,\phi_m))$}
+    \label{alg:lrs-sign}
+    \KwIn{公共参数 \( \mathsf{pp} \)，私钥 \( \mathsf{sk} \)，消息 \( \mathsf{m} \)，作用域 \( \mathsf{sc} \)，环 \( \mathsf{R} \)}
+    \KwOut{签名 \( \sigma \)}
+    解析 \( \mathsf{pp}.\mathsf{ek} := (\mathsf{pp}_{\text{SMA}}, \mathsf{ek}_{cc}, \mathsf{ek}_{lk}) \)\;
+    选取签名者在环中的元素 \( \phi_\ell \in \mathsf{R} \)，计算 \( (C_1, r) \gets \mathsf{SMA.Com}(\mathsf{pp}_{\text{SMA}}, \phi_\ell) \)\;
+    计算 \( \pi_{\text{SMA}} \gets \mathsf{SMA.Prove}(\mathsf{pp}_{\text{SMA}}, (\mathsf{R}, C_1), (\phi_\ell, r);\ \mathsf{m}) \)\;
+    计算链接元素 \( L \gets \mathcal{H}_{L}(\mathsf{sc}, \mathsf{sk}) \)\;
+    令 \( \mathsf{cc}.x := (\mathsf{sc}, L) \)，\( \mathsf{cc}.w := (u := \phi_\ell, v := \mathsf{sk}) \)\;
+    计算 \( (C', \pi_{\mathsf{cc}}, o') \gets \mathsf{cc}\Pi.\mathsf{Prv}(\mathsf{ek}_{cc}, \mathsf{cc}.x, \mathsf{cc}.w) \)\;
+    令 \( \boldsymbol{u}_1 := (\phi_\ell) \)，\( o_1 := r \)\;
+    令 \( \mathsf{lk}.x := (C', (C_1)) \)，\( \mathsf{lk}.w := ((\boldsymbol{u}_1), (o_1), o') \)\;
+    计算 \( \pi_{\mathsf{lk}} \gets \mathsf{lk}\Pi.\mathsf{Prv}(\mathsf{ek}_{lk}, \mathsf{lk}.x, \mathsf{lk}.w) \)\;
+    \Return \( \sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L) \)\;
+\end{algorithm}
+
+\(\mathsf{Sign}\)在算法~\ref{alg:lrs-sign}中定义，由用户独立执行，用于在作用域 \( \mathsf{sc} \)内为消息\( \mathsf{m} \)生成签名\(\sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L)\)。签名生成的流程设计可以参考节~\ref{sec:lrs:constr-roadmap}。
+
+\begin{algorithm}[!h]
+    \caption{\textsf{LRS.Verify}$(\mathsf{pp}, \sigma, \mathsf{m}, \mathsf{sc}, \mathsf{R})$}
+    \label{alg:lrs-verify}
+    \KwIn{公共参数 \( \mathsf{pp} \)，签名 \( \sigma \)，消息 \( \mathsf{m} \)，作用域 \( \mathsf{sc} \)，环 \( \mathsf{R} \)}
+    \KwOut{接受 \(1\) 或 拒绝 \(0\)}
+    解析 \( \mathsf{pp}.\mathsf{vk} := (\mathsf{pp}_{\text{SMA}}, \mathsf{vk}_{cc}, \mathsf{vk}_{lk}) \)\;
+    解析 \( \sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L) \)\;
+    令 \( \mathsf{cc}.x := (\mathsf{sc}, L) \)，\( \mathsf{lk}.x := (C', (C_1)) \)\;
+    \If(\tcp*[f]{三项全部通过才接受}){%
+      \( \mathsf{SMA.Verify}(\mathsf{pp}_{\text{SMA}}, (\mathsf{R}, C_1), \pi_{\text{SMA}};\ \mathsf{m}) = 1 \)%
+      \textbf{ and } \( \mathsf{cc}\Pi.\mathsf{Vrf}(\mathsf{vk}_{cc}, \mathsf{cc}.x, C', \pi_{\mathsf{cc}}) = 1 \)%
+      \textbf{ and } \( \mathsf{lk}\Pi.\mathsf{Vrf}(\mathsf{vk}_{lk}, \mathsf{lk}.x, \pi_{\mathsf{lk}}) = 1 \)
+    }{%
+      \Return \( 1 \)
+    }
+    \Else{%
+      \Return \( 0 \)
+    }
+\end{algorithm}
+
+\(\mathsf{Verify}\)在算法~\ref{alg:lrs-verify}中定义，由验证者独立执行，用于验证签名的正确性。
+  
+\begin{algorithm}[!h]
+    \caption{\textsf{LRS.Link}$(\mathsf{pp}, \sigma, \sigma', \mathsf{sc})$}
+    \label{alg:lrs-link}
+    \KwIn{公共参数 \( \mathsf{pp} \)，两份签名 \( \sigma, \sigma' \)，作用域 \( \mathsf{sc} \)}
+    \KwOut{可链接则 \(1\)，否则 \(0\)}
+    \If(\tcp*[f]{同一作用域下比较链接元素}){\( \sigma.L = \sigma'.L \)}{%
+      \Return \( 1 \)
+    }
+    \Else{%
+      \Return \( 0 \)
+    }
+\end{algorithm}
+
+\(\mathsf{Link}\)在算法~\ref{alg:lrs-link}中定义，由验证者独立执行，用于检查两个签名是否链接。
+
+% \begin{tcolorbox}[title={\textsf{LRS.Setup}$(1^\lambda, 1^n)$}]
+% \textbf{输入：} 安全参数 \(\lambda\)，环大小上界 \(n\)。\quad
+% \textbf{输出：} 公共参数 \(\mathsf{pp} := (\mathsf{ek}, \mathsf{vk})\)。
+
+% \begin{enumerate}[leftmargin=1.2em]
+%   \item 抽取双线性群 \(\mathcal{G} := (p, \GF, \GS, \mathbb{G}_T, e)\)；
+%   \item 选取公开映射 \(\mathcal{M}\) 以及哈希函数 \(\mathcal{H}_{\phi}, \mathcal{H}_{L}\)；
+%   \item 计算 \(\mathsf{pp}_{\text{SMA}} := (\mathsf{crs}, \mathsf{ck}, \boldsymbol{H}) \gets \text{SMA}.\textsf{PP-Gen}(1^\lambda, 1^n, \mathcal{G})\)；
+%   \item 计算 \((\mathsf{ck}_{cc}, \mathsf{ek}_{cc}, \mathsf{vk}_{cc}) \gets \mathsf{cc}\Pi.\mathsf{KG}(1^\lambda, \mathcal{G}, \mathcal{R}_{\mathsf{kos}})\)；
+%   \item 计算 \((\mathsf{ek}_{lk}, \mathsf{vk}_{lk}) \gets \mathsf{lk}\Pi.\mathsf{KG}(1^\lambda, \mathcal{G}, \mathcal{R}_{\mathsf{link}}, \mathsf{ck}_{cc}, \mathsf{ck})\)；
+%   \item 令 \(\mathsf{ek} := (\mathsf{pp}_{\text{SMA}}, \mathsf{ek}_{cc}, \mathsf{ek}_{lk})\)，\(\mathsf{vk} := (\mathsf{pp}_{\text{SMA}}, \mathsf{vk}_{cc}, \mathsf{vk}_{lk})\)；
+%   \item 输出 \(\mathsf{pp} := (\mathsf{ek}, \mathsf{vk})\)。
+% \end{enumerate}
+% \end{tcolorbox}
+
+% \begin{tcolorbox}[title={\textsf{LRS.KeyGen}$(\mathsf{pp})$}]
+% \textbf{输入：} 公共参数 \(\mathsf{pp}\)。\quad
+% \textbf{输出：} 密钥对 \((\mathsf{sk}, \mathsf{pk})\)，其中 \(\mathsf{pk}=(\mathsf{pk}', \phi)\)。
+
+% \begin{enumerate}[leftmargin=1.2em]
+%   \item 抽取私钥 \(\mathsf{sk} \sample \mathbb{Z}_p\)；
+%   \item 计算 \(\mathsf{pk}' \gets \mathcal{M}(\mathsf{sk})\)；
+%   \item 计算 \(\phi \gets \mathcal{H}_{\phi}(\mathsf{pk}') \in \mathbb{Z}_p\)；
+%   \item 输出 \((\mathsf{sk}, \mathsf{pk}:=(\mathsf{pk}', \phi))\)。
+% \end{enumerate}
+% \end{tcolorbox}
+
+% \begin{tcolorbox}[title={\textsf{LRS.Sign}$(\mathsf{pp}, \mathsf{sk}, \mathsf{m}, \mathsf{sc}, \mathsf{R}:=(\phi_1,\dots,\phi_m))$}]
+% \textbf{输入：} 公共参数 \(\mathsf{pp}\)，私钥 \(\mathsf{sk}\)，消息 \(\mathsf{m}\)，作用域字符串 \(\mathsf{sc}\)，环 \(\mathsf{R}\)。\quad
+% \textbf{输出：} 签名 \(\sigma\)。
+
+% \begin{enumerate}[leftmargin=1.2em]
+%   \item 解析 \(\mathsf{pp}.\mathsf{ek} := (\mathsf{pp}_{\text{SMA}}, \mathsf{ek}_{cc}, \mathsf{ek}_{lk})\)；
+%   \item 选取签名者在环中的公钥元素 \(\phi_\ell \in \mathsf{R}\)，计算 \((C_1, r) \gets \mathsf{SMA.Com}(\mathsf{pp}_{\text{SMA}}, \phi_\ell)\)；
+%   \item 计算 \(\pi_{\text{SMA}} \gets \mathsf{SMA.Prove}(\mathsf{pp}_{\text{SMA}}, (\,\mathsf{R}, C_1\,), (\,\phi_\ell, r\,);\ \mathsf{m})\)；
+%   \item 计算链接元素 \(L \gets \mathcal{H}_{L}(\mathsf{sc}, \mathsf{sk})\)；
+%   \item 令 \(\mathsf{cc}.x := (\mathsf{sc}, L)\)，\(\mathsf{cc}.w := (u := \phi_\ell, v := \mathsf{sk})\)（其中 \(\mathsf{cc}.w\) 为\emph{证据}）；
+%   \item 计算 \((C', \pi_{\mathsf{cc}}, o') \gets \mathsf{cc}\Pi.\mathsf{Prv}(\mathsf{ek}_{cc}, \mathsf{cc}.x, \mathsf{cc}.w)\)；
+%   \item 令 \(\boldsymbol{u}_1 := (\phi_\ell)\)，\(o_1 := r\)；
+%   \item 令 \(\mathsf{lk}.x := (\,C', (C_1)\,)\)，\(\mathsf{lk}.w := ((\boldsymbol{u}_1), (o_1), o')\)（其中 \(\mathsf{lk}.w\) 为\emph{证据}）；
+%   \item 计算 \(\pi_{\mathsf{lk}} \gets \mathsf{lk}\Pi.\mathsf{Prv}(\mathsf{ek}_{lk}, \mathsf{lk}.x, \mathsf{lk}.w)\)；
+%   \item 输出
+%   \[
+%     \sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L)\,.
+%   \]
+% \end{enumerate}
+% \end{tcolorbox}
+
+% \begin{tcolorbox}[title={\textsf{LRS.Verify}$(\mathsf{pp}, \sigma, \mathsf{m}, \mathsf{sc}, \mathsf{R})$}]
+% \textbf{输入：} 公共参数 \(\mathsf{pp}\)，签名 \(\sigma\)，消息 \(\mathsf{m}\)，作用域 \(\mathsf{sc}\)，环 \(\mathsf{R}\)。\quad
+% \textbf{输出：} 接受 \(1\) 或拒绝 \(0\)。
+
+% \begin{enumerate}[leftmargin=1.2em]
+%   \item 解析 \(\mathsf{pp}.\mathsf{vk} := (\mathsf{pp}_{\text{SMA}}, \mathsf{vk}_{cc}, \mathsf{vk}_{lk})\)；
+%   \item 解析 \(\sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L)\)；
+%   \item 令 \(\mathsf{cc}.x := (\mathsf{sc}, L)\)，\(\mathsf{lk}.x := (\,C', (C_1)\,)\)；
+%   \item 若以下条件\emph{均}成立则输出 \(1\)，否则输出 \(0\)：
+%   \begin{enumerate}
+%     \item \(\mathsf{SMA.Verify}(\mathsf{pp}_{\text{SMA}}, (\,\mathsf{R}, C_1\,), \pi_{\text{SMA}};\ \mathsf{m}) = 1\)；
+%     \item \(\mathsf{cc}\Pi.\mathsf{Vrf}(\mathsf{vk}_{cc}, \mathsf{cc}.x, C', \pi_{\mathsf{cc}}) = 1\)；
+%     \item \(\mathsf{lk}\Pi.\mathsf{Vrf}(\mathsf{vk}_{lk}, \mathsf{lk}.x, \pi_{\mathsf{lk}}) = 1\)。
+%   \end{enumerate}
+% \end{enumerate}
+% \end{tcolorbox}
+
+% \begin{tcolorbox}[title={\textsf{LRS.Link}$(\mathsf{pp}, \sigma, \sigma', \mathsf{sc})$}]
+% \textbf{输入：} 公共参数 \(\mathsf{pp}\)，两份签名 \(\sigma, \sigma'\)，作用域 \(\mathsf{sc}\)。\quad
+% \textbf{输出：} 可链接则 \(1\)，否则 \(0\)。
+
+% \begin{enumerate}[leftmargin=1.2em]
+%   \item 若 \(\sigma.L = \sigma'.L\)，返回 \(1\)；否则返回 \(0\)。
+% \end{enumerate}
+% \end{tcolorbox}

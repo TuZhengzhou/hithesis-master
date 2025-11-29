@@ -1,0 +1,284 @@
+\begin{proof}
+
+在 ROM 和 AGM 模型中，假设 \((2n, n)\)-DLOG 假设成立。对于陈述 \( x := (C, \Phi := (\phi_1, \dots, \phi_m)) \) 以及任意敌手 \(\mathcal{A}\) 生成的证明 \( \boldsymbol{\pi} := (\textcolor{red}{\bar{C}_b, C_s}, \pi) \)，本证明将构造一个能够提出有效证据提取器。
+
+\paragraph{Queries.}
+在每次随机预言机查询时，\(\mathcal{B}\) 返回适当范围内的均匀随机元素。
+当 \(\mathcal{A}\) 查询哈希值 \(H_{\text{agg}}(C, \textcolor{red}{\bar{C}_b, C_s})\) 时，
+\(\mathcal{B}\) 先自行发起相应的查询
+\begin{align*}
+       & \boldsymbol{s} \;=\; H_s(C, \textcolor{red}{\bar{C}_b}), \\
+\  &  \boldsymbol{t} \;=\; H_t(\boldsymbol{s}, C, \textcolor{red}{\bar{C}_b, C_s}), \\
+   & \{\,u_{i} \;=\; H_u(i, [2, n], C, \textcolor{red}{\bar{C}_b, C_s})\bigr)\}_{i=2}^{n}
+\end{align*}
+然后再返回元组 \((\delta_{eq}, \delta_{b}, \delta_{o}, \delta_{d2}, \delta_{d1}, \delta_{\phi})\)。
+在第一次涉及群元素的查询上，\(\mathcal{A}\) 会给出该群元素的表示，作为同群内至今出现过的所有群元素的线性组合。
+
+\medskip
+任意时刻，\(\mathcal{A}\) 都可以选择一个承诺 \(C\)，并请求一个模拟证明，证明 \(C\) 对某个环 \(\Phi := (\phi_1, \phi_2, \dots, \phi_m)\)（其中 \(m \le n\) 由其选择）中的某个公钥的承诺。
+由于 \(\mathcal{A}\) 是代数性的，它会给出 \(C\) 关于 \(\{g_{i}\}_{i\in[0,2n]\setminus{n+1}}\) 以及先前模拟证明中出现的承诺 \(C_s\) 的表示。
+然而，由 \(\mathcal{B}\) 使用的模拟器本身也是代数性的，并且总是通过如下方式模拟证明：用其选择的系数把 \(C_s\) 表示为 \(\{g_{i}\}_{i\in[0,2n]\setminus{n+1}}\) 的线性组合。
+因此，对于 \(\mathcal{A}\) 选择的任意 \(C\)，\(\mathcal{B}\) 总能计算出一个表示
+\(\{a_{i}\}_{i\in[0,2n]\setminus{n+1}}\)，使得
+\[
+   C 
+   \;=\; 
+   g^{\,a_{0}}
+   \;\prod_{i\in[1,2n]\setminus{n+1}}\!g_{i}^{\,a_{i}}.
+\]
+不失一般性地，假设要么
+\(a_{1} \notin \Phi\)，
+要么
+\((a_{2},\ldots, a_{n},a_{n+2},\ldots,a_{2n}) \neq 0\)，
+因为否则 \(\mathcal{B}\) 可以用 \((a_{1},a_{0})\) 生成一个真实证明。随后，\(\mathcal{B}\) 在不使用 \(g_{n+1}\) 的情况下如下模拟证明：
+
+\begin{enumerate}
+
+    \item 选择随机向量 \(\boldsymbol{\delta} = (\delta_{eq}, \delta_{b}, \delta_{o}, \delta_{d2}, \delta_{d1}, \delta_{\phi}) \sample \mathbb{Z}_p^6, \boldsymbol{s} = (s_1, \dots, s_n) \sample \mathbb{Z}_p^n , \boldsymbol{t} = (t_1, \dots, t_n) \sample \mathbb{Z}_p^n, (u_2,\ldots,u_n) \sample \mathbb{Z}_p^{n-1}\)。
+
+    \item 选择随机 \(c_0, d_0 \sample \mathbb{Z}_p \) 并计算模拟承诺
+    \[
+        \bar{C}_b= \prod_{i=0}^{n} \bar{g}_i^{c_i}, \quad C_s = \prod_{i=0,i\ne n+1}^{2n} g_i^{d_i}
+    \]
+    稍后给出 \((c_1,\ldots,c_n)\) 与 \((d_1,\ldots,d_n,d_{n+2},\ldots,d_{2n})\) 的定义。
+
+    \item 定义多项式
+    \begin{align*}
+        Q_{eq}[X] & = \left(\sum_{i=0}^{n} c_i \cdot X^i \right)\cdot \left(\sum_{i=1}^{n} t_i \cdot s_i \cdot X^{n+1-i} \right) \\
+                    &- \left(\sum_{i=1}^{n} t_i \cdot X^{i} \right) \cdot \left(\sum_{i=0,i\ne n+1}^{2n} d_i \cdot X^{i} \right) = \sum_{i=0}^{3n}  \omega_i \cdot X^i \\
+        Q_{b}[X] & = \left(\sum_{i=0}^n c_i \cdot X^i \right) \cdot \left(\sum_{i=0,i\ne n+1}^{2n} d_{i} \cdot X^{i} - \sum_{i=1}^{n} s_{i} \cdot X^{n+1-i}\right) \\
+        &= \sum_{i=0}^{3n}  \varphi_i \cdot X^i \\
+        Q_{o}[X] & = \left(\sum_{i=0}^n c_i \cdot X^i\right) \cdot \left(\sum_{i=1}^{m} X^{n+1-i}\right) - X^{n+1} = \sum_{i=0}^{n+m}  \rho_i \cdot X^i \\
+        Q_{d2}[X] & = \left(\sum_{i=0,i\ne n+1}^{2n} a_i \cdot X^i\right) \cdot X^{n-1} = \sum_{i=n-1}^{3n-1}  \mu_i \cdot X^i \\
+        Q_{d1}[X] & = \left(\sum_{i=0,i\ne n+1}^{2n} a_i \cdot X^i\right) \cdot \left( \sum_{i=2}^{n} u_i \cdot X^{n+1-i} \right) = \sum_{i=0}^{3n}  \gamma_i \cdot X^i \\
+        Q_{\phi}[X] & = \left(\sum_{i=0}^n c_i \cdot X^i\right) \cdot \left(\sum_{i=1}^{m} \phi_i \cdot X^{n+1-i}\right) \\
+                    & - \left(\sum_{i=0,i\ne n+1}^{2n} a_i \cdot X^i \right) \cdot X^{n} = \sum_{i=0}^{3n-1}  \eta_i \cdot X^i \\ 
+        Q_{\text{agg}}[X]
+                &= \delta_{eq} \cdot Q_{eq}[X] + \delta_{b} \cdot Q_b[X] + \delta_{o} \cdot Q_o[X] \\
+                & + \delta_{d2} \cdot Q_{d2}[X] + \delta_{d1} \cdot Q_{d1}[X] + \delta_{\phi} \cdot Q_{\phi}[X] \\
+                & = \sum_{i=0}^{3n} \theta_i \cdot X^i
+    \end{align*}
+\end{enumerate}
+
+接下来区分两种情况：\(a_{2n} \ne 0\) 与 \(a_{2n} = 0\)。
+
+\paragraph{Case (1): \(a_{2n} \ne 0\).} 定义 \(\textcolor{red}{c_i = 0, \forall i \in [2,n]} \)，\(\textcolor{orange}{d_n = s_1}\)。于是可得到上述多项式的系数如下。用相应颜色标记这些定义在后续系数中的影响。
+
+它们的 \(3n\) 次项系数为
+\begin{align*}
+    \omega_{3n}    &= t_n \cdot d_{2n} \\
+    \varphi_{3n}   &= c_n \cdot d_{2n} = \textcolor{red}{0}\\
+    \rho_{3n}      &= 0 \\
+    \mu_{3n}       &= 0 \\
+    \gamma_{3n}    &= 0 \\
+    \eta_{3n}       &= - a_{2n}
+\end{align*}
+
+它们的 \((2n+k)\) 次项系数（\(2 \le k \le n-1\)）为
+\begin{align*}
+    \omega_{2n+k}    &= \sum_{i=k}^{n} t_i \cdot d_{2n+k-i} \\
+    \varphi_{2n+k}   &= \sum_{i=k}^{n} c_i \cdot d_{2n+k-i} = \textcolor{red}{0}\\
+    \rho_{2n+k}      &= 0 \\
+    \mu_{2n+k}       &= a_{n+k+1} \\
+    \gamma_{2n+k}    &= \sum_{i=2}^{n+1-k} u_i \cdot a_{n+k-1+i} \\
+    \eta_{2n+k}       &= - a_{n+k}
+\end{align*}
+
+它们的 \((2n+1)\) 次项系数为
+\begin{align*}
+    \omega_{2n+1}    &= \sum_{i=1}^{n-1} t_i \cdot d_{2n+1-i} \\
+    \varphi_{2n+1}   &= \sum_{i=1}^{n-1} c_i \cdot d_{2n+1-i} = \textcolor{red}{c_1 \cdot d_{2n}}\\
+    \rho_{2n+1}      &=  0\\
+    \mu_{2n+1}       &= a_{n+2} \\
+    \gamma_{2n+1}    &= \sum_{i=2}^{n} u_i \cdot a_{n+i} \\
+    \eta_{2n+1}       &= 0
+\end{align*}
+
+它们的 \((n+1)\) 次项系数为 
+\begin{align*}
+    \omega_{n+1}    &= \sum_{i=1}^{n} t_i \cdot (s_i \cdot c_i - d_{n+1-i}) = \textcolor{red}{t_1 \cdot s_1 \cdot c_1 - \sum_{i=1}^{n} t_i \cdot d_{n+1-i}} \\
+                    & = \textcolor{orange}{ t_1 \cdot (s_1 \cdot c_1 - s_1) - \sum_{i=2}^{n} t_i \cdot d_{n+1-i} } \\
+    \varphi_{n+1}   &= \sum_{i=1}^{n} c_i \cdot (d_{n+1-i} - s_i) = \textcolor{red}{c_1 \cdot (d_n - s_1)} = \textcolor{orange}{0} \\
+    \rho_{n+1}      &= \sum_{i=1}^{m} c_i - 1 = \textcolor{red}{c_1 - 1} \\
+    \mu_{n+1}       &= a_2 \\
+    \gamma_{n+1}    &= \sum_{i=2}^{n} a_i \cdot u_i \\
+    \eta_{n+1}       &= \sum_{i=1}^{m} \phi_i \cdot c_i - a_1 = \textcolor{red}{\phi_1 \cdot c_1 - a_1}
+\end{align*}
+
+接着依次进行如下赋值：
+
+\begin{enumerate}
+    \item 令 \(\eta_{3n} = - a_{2n}\)。定义 \(\textcolor{black}{d_{2n} = - \frac{ \delta_\phi  \cdot \eta_{3n}}{ \delta_{eq} \cdot t_n} }\)，从而抵消 \(Q_{\text{agg}}[X]\) 的 \(3n\) 次项。注意当前处于 \(a_{2n} \ne 0\) 的情形，\(\textcolor{black}{d_{2n} \ne 0 }\) 以高概率成立。
+
+    \item 对于 \(k \in [2, n-1]\)，定义
+    \( \\ \textcolor{black}{d_{n+k} = - \frac{\delta_{eq} \cdot (\sum_{i=k}^{n-1} t_i \cdot d_{2n+k-i}) + \delta_{d2} \cdot \mu_{2n + k} + \delta_{d1} \cdot \gamma_{2n + k} + \delta_\phi \cdot \eta_{2n + k}}{\delta_{eq} \cdot t_n} }\)，以抵消 \(\theta_{2n+k}\) 项。
+
+    \item 定义 \( \textcolor{black}{c_{1} = - \frac{\delta_{eq} \cdot \omega_{2n+1}  + \delta_{d2} \cdot \mu_{2n + 1} + \delta_{d1} \cdot \gamma_{2n + 1}}{\delta_{eq} \cdot d_{2n}} }\)，以抵消 \(\theta_{2n+1}\) 项。\ \textcolor{black}{注意 \(c_{1} \ne 0\) 以高概率成立，因为 \(a_{2n} \ne 0\) 且 \(\gamma_{2n+1}\) 含有 \(u_n\cdot a_{2n}\)}。
+
+    \item 计算任意向量 \(\textcolor{black}{(d_1,\ldots,d_{n-1})}\) 使得
+    \( \\ \textcolor{black}{\delta_{eq} \cdot \omega_{n+1} + \delta_o \cdot \rho_{n+1} + \delta_{d2} \cdot \mu_{n+1} + \delta_{d1} \cdot \gamma_{n+1} + \delta_\phi \cdot \eta_{n+1}} = 0\)，以抵消 \(\theta_{n+1}\) 项。
+
+\end{enumerate}
+
+随后，利用 \(g,\{g_i\}_{i\in[2n] \setminus \{n+1\}}\) 计算
+\( \pi = \sum_{i=0,i\ne{n+1}}^{2n} g_i^{\theta_i} \)，并返回模拟证明 \(\boldsymbol{\pi} = (\bar{C}_b, C_s, \pi)\)。
+
+注意，模拟证明 \(\boldsymbol{\pi}\) 满足验证等式 
+\begin{equation}
+    \frac
+    {e( \textcolor{black}{C_s^{\delta_b} \cdot \prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b} ) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i} }, \bar{C}_b} )} 
+    {e ( C, \bar{g}_n^{\delta_{\phi}} \bar{g}_{n-1}^{- \delta_{d2}}  \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i} ) \cdot e (  \textcolor{black}{C_s, \prod_{i=1}^{n} \bar{g}_i^{\delta_{eq} \cdot t_i} }) \cdot e (g_n^{\delta_o}, \bar{g}_1)} = e(\pi, \bar{g}),
+    \label{eq:final_check_sec}
+\end{equation}
+并且该证明 \(\boldsymbol{\pi}\) 与 \thref{theorem:sma-zero-knowledge} 的零知识模拟器生成的证明具有相同分布。实际上，\(\pi\) 完全由承诺 \((C,\bar{C}_b, C_s)\) 与 \(\mathbb{Z}_p\) 元素 \(\boldsymbol{s,t,\delta}\) 以及 (\ref{eq:final_check_sec}) 中的 \(\{u_i\}_{i\in[2,n]}\) 唯一确定。尽管向量承诺 \(\boldsymbol{c} \in \mathbb{Z}_p^n, \boldsymbol{d} \in \mathbb{Z}_p^{2n}\) 以特殊方式编程，它们在 \(\bar{C}_b, C_s)\) 中的随机性 \(c_0\) 与 \(d_0\) 的遮蔽下保持完美隐藏。
+
+因此，除非在某次模拟查询中编程随机预言机时发生碰撞，否则模拟是完美的。若 \(Q_S\)（分别 \(Q_H\)）表示 \(\mathcal{A}\) 对模拟器（分别对随机预言机）发起的查询次数，则该事件发生的概率至多为 \((Q_S + Q_H)\cdot Q_H / p\)。
+
+接下来考虑 \(a_{2n} = 0\) 的情形，但满足 \(a_{1} \notin \Phi\) 或 \((a_{2},\ldots, a_{n}, a_{n+2},\ldots,a_{2n-1}) \neq 0\)。
+
+\paragraph{Case (2). \(a_{2n} = 0\).} 与先前情形类似，定义 \( \textcolor{red}{ c_i = 0, \forall i \in [2,n-1]} \)（注意此处未令 \(c_n = 0\)）以及 \(\textcolor{orange}{d_n = s_1}\)。此外，令 \(\textcolor{orange}{d_1 = s_n}\)。于是可得到上述多项式的系数如下。用对应颜色标记这些定义在后续系数中的影响。
+
+它们的 \(3n\) 次项系数为
+\begin{align*}
+    \omega_{3n}    &= t_n \cdot d_{2n}, &\varphi_{3n} &= c_n \cdot d_{2n} \\
+    \rho_{3n}      &= 0, &\mu_{3n} & = 0 \\
+    \gamma_{3n}    &= 0, &\eta_{3n} &= - a_{2n} = 0
+\end{align*}
+
+它们的 \((2n+k)\) 次项系数（\(2 \le k \le n-1\)）为
+\begin{align*}
+    \omega_{2n+k}    &= \sum_{i=k}^{n} t_i \cdot d_{2n+k-i} \\
+    \varphi_{2n+k}   &= \sum_{i=k}^{n} c_i \cdot d_{2n+k-i}\\
+    \rho_{2n+k}      &= 0 \\
+    \mu_{2n+k}       &= a_{n+k+1} \\
+    \gamma_{2n+k}    &= \sum_{i=2}^{n+1-k} u_i \cdot a_{n+k-1+i} \\
+    \eta_{2n+k}       &= - a_{n+k}
+\end{align*}
+
+它们的 \((2n+1)\) 次项系数为
+\begin{align*}
+    \omega_{2n+1}    &= \sum_{i=1}^{n-1} t_i \cdot d_{2n+1-i} \\
+    \varphi_{2n+1}   &= \sum_{i=1}^{n-1} c_i \cdot d_{2n+1-i} = \textcolor{red}{c_1 \cdot d_{2n}}\\
+    \rho_{2n+1}      &= 0 \\
+    \mu_{2n+1}       &= a_{n+2} \\
+    \gamma_{2n+1}    &= \sum_{i=2}^{n} u_i \cdot a_{n+i} \\
+    \eta_{2n+1}       &= 0
+\end{align*}
+
+它们的 \((n+1)\) 次项系数为 
+\begin{align*}
+    \omega_{n+1}    &= \sum_{i=1}^{n} t_i \cdot (s_i \cdot c_i - d_{n+1-i}) = \textcolor{red}{t_1 \cdot s_1 \cdot c_1 - \sum_{i=1}^{n} t_i \cdot d_{n+1-i}}  \\
+                    & = \textcolor{orange}{ t_1 \cdot (s_1 \cdot c_1 - s_1) - \sum_{i=2}^{n} t_i \cdot d_{n+1-i} } \\
+    \varphi_{n+1}   &= \sum_{i=1}^{n} c_i \cdot (d_{n+1-i} - s_i) = \textcolor{red}{c_1 \cdot (d_n - s_1) + c_n \cdot (d_1 - s_n)} = \textcolor{orange}{0} \\
+    \rho_{n+1}      &= \sum_{i=1}^{m} c_i - 1 = \textcolor{red}{c_1 - 1} \\
+    \mu_{n+1}       &= a_2 \\
+    \gamma_{n+1}    &= \sum_{i=2}^{n} a_i \cdot u_i \\
+    \eta_{n+1}       &= \sum_{i=1}^{m} \phi_i \cdot c_i - a_1 = \textcolor{red}{\phi_1 \cdot c_1 - a_1}
+\end{align*}
+
+然后依次进行如下赋值：
+
+\begin{enumerate}
+
+    \item 定义 \( \textcolor{blue}{c_n = - t_n, d_{2n} \sample \mathbb{Z}^{+}} \)。注意此赋值会抵消 \(\theta_{3n}\) 项。
+
+    \item 对于 \(k \in [2, n-1]\)，定义
+    \( \textcolor{black}{d_{n+k} = - \frac{\delta_{eq} \cdot (\sum_{i=k}^{n-1} t_i \cdot d_{2n+k-i}) + \delta_{d2} \cdot \mu_{2n + k} + \delta_{d1} \cdot \gamma_{2n + k} + \delta_\phi \cdot \eta_{2n + k}}{\delta_{eq} \cdot t_n} }\)，以抵消 \(\theta_{2n+k}\) 项。
+
+    \item 定义 \( \textcolor{black}{c_{1} = - \frac{\delta_{eq} \cdot \omega_{2n+1}  + \delta_{d2} \cdot \mu_{2n + 1} + \delta_{d1} \cdot \gamma_{2n + 1}}{\delta_{eq} \cdot d_{2n}} }\)，以抵消 \(\theta_{2n+1}\) 项。\ \textcolor{black}{注意 \(c_{1} \ne 0\) 以高概率成立，因为 \(d_{2n} \ne 0\) 以高概率成立且 \(\omega_{2n+1}\) 含有 \( t_1 \cdot d_{2n}\)}。
+
+    \item 计算任意向量 \((\textcolor{black}{d_2},\ldots,d_{n-1})\) 使得
+    \( \\ \delta_{eq} \cdot \omega_{n+1} + \delta_o \cdot \rho_{n+1} + \delta_{d2} \cdot \mu_{n+1} + \delta_{d1} \cdot \gamma_{n+1} + \delta_\phi \cdot \eta_{n+1} = 0\)，以抵消 \(\theta_{n+1}\) 项。
+\end{enumerate}
+
+与前一种情形相同，利用 \(g,\{g_i\}_{i\in[2n] \setminus \{n+1\}}\) 计算
+\( \pi = \sum_{i=0,i\ne{n+1}}^{2n} g_i^{\theta_i} \)，并返回模拟证明 \(\boldsymbol{\pi} = (\bar{C}_b, C_s, \pi)\)。
+
+\paragraph{Output}: 当 \(\mathcal{A}\) 结束时，其输出某个 \(m \in[1,n]\) 下的陈述 \((C, \Phi = (\phi_1, \ldots, \phi_m))\) 以及一个可验证的证明 \(\boldsymbol{\pi} = (\bar{C}_b, C_s, \pi)\)。
+
+在代数群模型中，\(\adv\) 还会给出对应于同群内所有已观察到群元素的每个群元素的表示。具体而言，\(\adv\) 会给出 \(\bar{C}_b\) 关于 \((\bar{g},\{\bar{g}_i\}_{i\in[n]})\) 以及模拟证明 \(\{\boldsymbol{\pi}^{(i)}\}\) 中出现的群元素 \(\{\bar{C}_b^{(i)}\}\) 的表示。同样地，\(\adv\) 必须给出 \(C_s\) 关于 \((g,\{g_i\}_{i\in[2n] \setminus \{n+1\}})\) 以及模拟证明 \(\{\boldsymbol{\pi}^{(i)}\}\) 中出现的群元素 \(\{C_s^{(i)}, \pi^{(i)}\}\) 的表示。注意，对于每个 \(i \in Q_S\)，\(\mathcal{B}\) 知道 \((\bar{C}_b\) 关于 \((\bar{g},\{\bar{g}_i\}_{i\in[n]})\) 的一个表示，以及 \(C_s\) 关于 \((g,\{g_i\}_{i\in[2n] \setminus \{n+1\}})\) 的一个表示。它还知道每个 \(\pi^{(i)}\) 关于 \((g,\{g_i\}_{i\in[2n] \setminus \{n+1\}})\) 的表示。因此，基于 \(\adv\) 的输出以及模拟中的随机性，提取器 \(\mathcal{E}\) 可以得到标量 \(\{(\theta_i, a_i, d_i)\}_{i \in [2n] \setminus \{n+1\}}\) 以及 \(\{c_i\}_{i \in [n]}\)，使得
+\[
+    \pi = \prod_{i=0,i\ne n+1}^{2n} g_i^{\theta_i}, \quad C= \prod_{i=0,i\ne n+1}^{2n} g_i^{a_i} \quad \bar{C}_b= \prod_{i=0}^{n} \bar{g}_i^{c_i}, \quad C_s = \prod_{i=0,i\ne n+1}^{2n} g_i^{d_i}
+\]
+
+如果 \(C\) 的表示（即 \((a_0, a_1, \dots, a_n, a_{n+2}, \dots, a_{2n})\)）满足 \(a_1 \in \Phi\) 且对所有 \(i \in [2, 2n] \setminus \{n+1\}\) 有 \(a_i = 0\)，那么 \(\mathcal{E}\) 只需输出 \((a_0, a_1) \in \mathbb{Z}_p^2\) 作为 Pedersen 承诺 \(C\) 关于某个 \(a_1 \in \Phi\) 的有效开启。
+
+接下来，讨论 \(a_1 \notin \Phi\) 或者存在 \(i \in [2, 2n] \setminus \{n+1\}\) 使得 \(a_i \neq 0\) 的情形。注意到，式 (\ref{eq:final_check}) 的左侧是将子验证等式 (\ref{eq:check_pi_eq})-(\ref{eq:check_pi_phi}) 分别提升到幂 \(\delta_{eq}\)、\(\delta_{b}\)、\(\delta_{o}\)、\(\delta_{d2}\)、\(\delta_{d1}\)、\(\delta_{\phi}\) 后再相乘得到的。因此它可以写作 \( e(g, \bar{g})^{P_{agg}(\beta)} \)，其中多项式 \(P_{\text{agg}}[X]\) 定义为
+
+\begin{equation}
+    \begin{aligned}
+        P_{\text{agg}}[X] = &\delta_{eq} \cdot P_{eq}[X] + \delta_{b} \cdot P_b[X] + \delta_{o} \cdot P_o[X] + \\
+        & \delta_{d2} \cdot P_{d2}[X] + \delta_{d1} \cdot P_{d1}[X] + \delta_{\phi} \cdot P_{\phi}[X],
+    \end{aligned}
+    \label{eq:sma-extractable-p_agg[x]}
+\end{equation}
+其中它是如下多项式的线性组合：
+
+\begin{align*}
+    P_{eq}[X] & = \left(\sum_{i=0}^{n} c_i \cdot X^i \right)\cdot \left(\sum_{i=1}^{n} t_i \cdot s_i \cdot X^{n+1-i} \right) \\
+                &- \left(\sum_{i=1}^{n} t_i \cdot X^{i} \right) \cdot \left(\sum_{i=0,i\ne n+1}^{2n} d_i \cdot X^{i} \right) = \sum_{i=0}^{3n}  \omega_i \cdot X^i \\
+    P_{b}[X] & = \left(\sum_{i=0}^n c_i \cdot X^i \right) \cdot \left(\sum_{i=0,i\ne n+1}^{2n} d_{i} \cdot X^{i} - \sum_{i=1}^{n} s_{i} \cdot X^{n+1-i}\right) \\
+    &= \sum_{i=0}^{3n}  \varphi_i \cdot X^i \\
+    P_{o}[X] & = \left(\sum_{i=0}^n c_i \cdot X^i\right) \cdot \left(\sum_{i=1}^{m} X^{n+1-i}\right) - X^{n+1} = \sum_{i=0}^{n+m}  \rho_i \cdot X^i \\
+    P_{d2}[X] & = \left(\sum_{i=0,i\ne n+1}^{2n} a_i \cdot X^i\right) \cdot X^{n-1} = \sum_{i=n-1}^{3n-1}  \mu_i \cdot X^i \\
+    P_{d1}[X] & = \left(\sum_{i=0,i\ne n+1}^{2n} a_i \cdot X^i\right) \cdot \left( \sum_{i=2}^{n} u_i \cdot X^{n+1-i} \right) = \sum_{i=0}^{3n}  \gamma_i \cdot X^i \\
+    P_{\phi}[X] & = \left(\sum_{i=0}^n c_i \cdot X^i\right) \cdot \left(\sum_{i=1}^{m} \phi_i \cdot X^{n+1-i}\right) \\
+                & - \left(\sum_{i=0,i\ne n+1}^{2n} a_i \cdot X^i \right) \cdot X^{n} = \sum_{i=0}^{3n-1}  \eta_i \cdot X^i 
+\end{align*}
+
+令 \( P_{\text{agg}}[X] = \sum_{i=0}^{3n}  \nu_i \cdot X^i \)。注意到，验证等式 (\ref{eq:final_check}) 蕴含
+\begin{equation}
+    \pi = \sum_{i=0}^{3n} g_i^{\nu_i}.
+    \label{eq:pi_another_representation}
+\end{equation}
+
+由于提取器 \(\mathcal{E}\) 知道标量 \(\{(a_i, d_i)\}_{i \in [2n] \setminus \{n+1\}}\) 与 \(\{c_i\}_{i \in [n]}\)，并能计算所有随机值 \(\{(s_i, t_i)\}_{i \in [n]}\) 与 \((u_i)\}_{i \in [2,n]}\)，\(\mathcal{E}\) 可以恢复 \(\{ \nu_i \}_{i=0}^{3n}\)。此外，\(\mathcal{E}\) 还知道 \(\pi\) 的表示 \(\pi = \prod_{i=0, i \neq n+1}^{2n} g_i^{\theta_i}\)，这是 \(\adv\) 作为其输出的一部分所给出。令
+\begin{equation}
+    R[X] = \sum_{i=0,i\ne n+1}^{2n} (\nu_i - \theta_i)\cdot X^i + \nu_{n+1} \cdot X^{n+1} + \sum_{i=2n+1}^{3n} \nu_i \cdot X^i.
+    \label{eq:sma-extractable-r[x]}
+\end{equation}
+
+首先考虑存在 \( k \in [n+2, 2n] \) 使得 \( a_k \neq 0 \) 的情形。论证：若 \( a_k \neq 0 \)，则 \(\nu_{n-1+k} = 0\) 不可能成立（除非以可忽略的概率）。理由如下：
+
+\begin{itemize}
+    \item 令 \(\boldsymbol{\zeta}_{n-1+k} = (\omega_{n-1+k}, \varphi_{n-1+k}, \rho_{n-1+k}, \mu_{n-1+k}, \gamma_{n-1+k}, \eta_{n-1+k})\)。注意 \(\mu_{n-1+k} = a_k \neq 0\)，因此 \(\boldsymbol{\zeta}_{n-1+k} \neq \boldsymbol{0}\)。
+    \item 若 \(\boldsymbol{\zeta}_{n-1+k} \neq \boldsymbol{0}\)，则 \(\nu_{n-1+k} \neq 0\) 以概率 \(1 - 1/p\) 成立，因为 \(\boldsymbol{\delta}:=(\delta_{eq}, \delta_{b}, \delta_{o}, \delta_{d2}, \delta_{d1}, \delta_{\phi}) = H_{\text{agg}}(C, \bar{C}_b, C_s)\) 是在选择 \(\{(a_i, c_i)\}_{i \in [2n] \setminus \{n+1\}}\) 与 \(\{d_i\}_{i \in [n]}\) 之后（从而 \(\boldsymbol{\zeta}_{n-1+k}\) 已确定）再导出的。因此，对于随机 \(\boldsymbol{\delta}\)，有 \(\langle \boldsymbol{\delta}, \boldsymbol{\zeta}_{n-1+k} \rangle = 0\) 的概率为 \(1/p\)。
+\end{itemize}
+
+对于 \( k \in [n+2, 2n] \)，若 \(\nu_{n-1+k} \neq 0\)，其中 \( n-1+k \in [2n+1, 3n-1] \)，则保证 (\ref{eq:sma-extractable-r[x]}) 中定义的 \(R[X]\) 非零，此时 \(\mathcal{E}\) 可在该非零多项式的根中找到 \(\beta \in \mathbb{Z}_p\)，从而破坏 \((2n, n)\)-DLOG 假设。
+
+接下来讨论 \(\phi_\ell \in \Phi\) 或 \((a_2,\cdots,a_n) \ne \boldsymbol{0}^{n-1}\) 的情形。由 (\ref{eq:sma-extractable-p_agg[x]}) 可得
+\begin{align*}
+    \nu_{n+1} = 
+    & \delta_{d1} \cdot \underbrace{\sum_{i=2}^{n} a_i \cdot u_i}_{\triangleq \gamma_{n+1}}
+    + \delta_{eq} \cdot \underbrace{\sum_{i=1}^{n} t^i \cdot ( c_i \cdot s_i - d_{n+1-i} )}_{\triangleq \omega_{n+1}} \\
+    & 
+    + \delta_{\phi} \cdot \underbrace{( \sum_{i=1}^{m} c_i \cdot \phi_i - a_1 )}_{\triangleq \eta_{n+1}} 
+    + \delta_o \cdot \underbrace{(-1+\sum_{i=1}^{m} c_i)}_{\triangleq \rho_{n+1}} \\
+    &
+    + \delta_b \cdot \underbrace{\sum_{i=1}^{n} ( d_{n+1-i} - s_i ) \cdot c_i}_{\triangleq \varphi_{n+1}} 
+    + \delta_{d2} \cdot \underbrace{a_2}_{\triangleq \mu_{n+1}} 
+\end{align*}
+
+论证：若 \(a_1 \notin \Phi := (\phi_1, \dots, \phi_m)\) 或 \((a_2, \dots, a_n) \neq \boldsymbol{0}^{n-1}\)，则 \(\nu_{n+1} = 1\) 不可能成立（除非以可忽略的概率）。理由如下：
+
+\begin{itemize}
+    \item 当 \(a_1 \notin \Phi\) 或 \((a_2, \dots, a_n) \neq \boldsymbol{0}^{n-1}\) 时，\(\boldsymbol{\zeta}_{n+1} := (\omega_{n+1}, \varphi_{n+1}, \rho_{n+1}, \mu_{n+1}, \gamma_{n+1}, \eta_{n+1}) = \boldsymbol{0}\) 的概率可忽略。具体而言，若 \(a_2 \neq 0\) 则 \(\mu_{n+1} \neq 0\)。事实上，当 \((a_2, \dots, a_n) \neq \boldsymbol{0}^{n-1}\) 时，\(\gamma_{n+1} = 0\) 仅以 \(1/p\) 的概率发生（对随机选择的 \(\{u_i\}_{i=2}^n\) 而言），因为 \(u_i = H_u(i, [2, n], C, \bar{C}_b, C_s)\) 是在选择 \(\{a_i\}_{i=2}^{n}\) 之后均匀导出的。同样地，当存在某个 \(i \in [n]\) 使得 \(d_{n+1-i} \neq c_i \cdot s_i\) 时，\(\omega_{n+1} = 0\) 以 \(1/p\) 的概率发生，因为 \((t_1, \dots, t_n) = H_t(\boldsymbol{s}, C, \bar{C}_b, C_s)\) 是在选择 \(\boldsymbol{s}\)、\(\{d_i\}_{i \in [0, 2n] \setminus \{n+1\}}\) 以及 \(\{c_i\}_{i \in [0, n]}\) 之后均匀导出的。进而，若对所有 \(i \in [n]\) 都有 \(d_{n+1-i} = c_i \cdot s_i\)，则
+    \(\varphi_{n+1} = \sum_{i=1}^{n} s_i \cdot (c_i - 1) \cdot c_i\)，若存在某个 \(i \in [n]\) 满足 \(c_i \notin \{0, 1\}\)，其以 \(1/p\) 的概率抵消。为说明这一点，需要区分两种情况：
+
+    \medskip
+    \begin{enumerate}
+        \item 若 \(\boldsymbol{s} = H_s(C, \bar{C}_b)\) 是在某次模拟查询中被编程的，则 \(\varphi_{n+1}\) 仅以 \(1/p\) 的概率为零。具体地，在 \(a_{2n} \ne 0\) 的模拟情形下，\(\mathcal{B}\) 选择 \((c_1,\ldots,c_n)\) 使得 \(\varphi_{n+1} = \sum_{i=1}^{n} s_i \cdot (c_i - 1) \cdot c_i = s_1\cdot c_1 \cdot (c_1-1)\)，其中 \(s_1 \sample \mathbb{Z}_p\) 且 \(c_1 \notin \bin\)。而在 \(a_{2n} = 0\) 的模拟情形下，\(\mathcal{B}\) 选择 \((c_1,\ldots,c_n)\) 使得 \(\varphi_{n+1} = \sum_{i=1}^{n} s_i \cdot (c_i - 1) \cdot c_i = s_1\cdot c_1 \cdot (c_1-1) + s_n \cdot c_n \cdot (c_n - 1)\)，其中 \(s_1, s_n \sample \mathbb{Z}_p\)、\(c_n = - t_n \sample \mathbb{Z}_p\)，且 \(c_1 \notin \bin\)。
+        \item 若 \(H_s(C, \bar{C}_b)\) 在某次模拟查询中被编程，那么 \(\boldsymbol{s} = H_s(C, \bar{C}_b)\) 是在 \(\mathcal{B}\) 获得 \(\bar{C}_b\) 的表示 \(\{c_i\}_{i=0}^{n}\) 之后定义的。对 \(\boldsymbol{s}\) 的选择而言，\(\sum_{i=1}^{n} s_i \cdot (c_i - 1) \cdot c_i = 0\) 的概率为 \(1/p\)。
+    \end{enumerate}
+
+    \medskip
+    若以上事件均未发生且 \(\rho_{n+1} = 0\)，则必存在某个 \(i \in [1, m]\) 使得 \(c_i = 1\)。若进一步有 \(\eta_{n+1} = 0\)，则 \(a_1 = \sum_{i=1}^{m} c_i \cdot \phi_i\)、且对所有 \(i \in [m]\) 有 \(c_i \in \{0, 1\}\)，并且存在某个 \(i \in [1, m]\) 使得 \(c_i = 1\)，这与假设 \(a_1 \notin (\phi_1, \dots, \phi_m)\) 矛盾。
+
+    \item 若 \(\boldsymbol{\zeta}_{n+1} \neq \boldsymbol{0}\)，则 \(\nu_{n+1} \neq 0\) 以概率 \(1 - 1/p\) 成立，因为 \(\boldsymbol{\delta} := (\delta_{\text{eq}}, \delta_{\text{b}}, \delta_{\text{o}}, \delta_{\text{d2}}, \delta_{\text{d1}}, \delta_{\phi}) = H_{\text{agg}}(C, \bar{C}_b, C_s)\) 是在选择 \(\{(a_i, c_i)\}_{i \in [2n] \setminus \{n+1\}}\) 与 \(\{d_i\}_{i \in [n]}\) 之后（从而 \(\boldsymbol{\zeta}_{n+1}\) 已确定）再导出的。因此，对随机的 \(\boldsymbol{\delta}\) 而言，\(\langle \boldsymbol{\delta}, \boldsymbol{\zeta}_{n+1} \rangle = 0\) 的概率为 \(1/p\)。
+\end{itemize}
+
+
+若 \(\nu_{n+1} \neq 0\)，则保证 (\ref{eq:sma-extractable-r[x]}) 中定义的 \(R[X]\) 非零。同理，\(\mathcal{E}\) 可在该非零多项式的根中找到 \(\beta \in \mathbb{Z}_p\)，从而破坏 \((2n, n)\)-DLOG 假设。
+
+\end{proof}

@@ -1,0 +1,124 @@
+本节回顾文献~\cite{haque2022logarithmic,xue2024efficient} 中的作用域可链接环签名（scoped linkable ring signature）定义：当且仅当两份签名由同一签名者在同一作用域（例如与上下文相关的信息）下生成时，这两份签名应被判定为“可链接”。
+
+\begin{definition}
+作用域可链接环签名方案 \(\text{LRS}\) 由五个概率多项式时间（PPT）算法组成：
+\(\text{LRS} := (\mathsf{Setup}, \mathsf{KeyGen}, \mathsf{Sign}, \mathsf{Verify}, \mathsf{Link})\)。
+\end{definition}
+
+\begin{itemize}
+  \item \(\mathsf{Setup}(1^\lambda, 1^n) \rightarrow \mathsf{pp}\)：给定安全参数 \(\lambda\) 与环大小上界 \(n\)，输出公共参数 \(\mathsf{pp}\)。
+  \item \(\mathsf{KeyGen}(\mathsf{pp}) \rightarrow (\mathsf{pk}, \mathsf{sk})\)：输入公共参数 \(\mathsf{pp}\)，输出一对公私钥 \((\mathsf{pk}, \mathsf{sk})\)。
+  \item \(\mathsf{Sign}(\mathsf{pp}, \mathsf{sk}, \mathsf{m}, \mathsf{sc}, \mathsf{R}) \rightarrow \sigma\)：输入私钥 \(\mathsf{sk}\)、消息 \(\mathsf{m}\)、作用域字符串 \(\mathsf{sc}\) 与环 \(\mathsf{R}\)（包含与 \(\mathsf{sk}\) 对应公钥的公钥列表），输出签名 \(\sigma\)。
+  \item \(\mathsf{Verify}(\mathsf{pp}, \sigma, \mathsf{m}, \mathsf{sc}, \mathsf{R}) \rightarrow b\)：输入签名 \(\sigma\)、消息 \(\mathsf{m}\)、作用域字符串 \(\mathsf{sc}\) 与环 \(\mathsf{R}\)，输出一比特 \(b \in \{0,1\}\)，其中 \(b=1\) 表示接受，\(b=0\) 表示拒绝。
+  \item \(\mathsf{Link}(\mathsf{pp}, \sigma, \sigma', \mathsf{sc}) \rightarrow b\)：输入同一作用域 \(\mathsf{sc}\) 下的两份有效可链接环签名 \(\sigma,\sigma'\)，输出一比特 \(b \in \{0,1\}\)，其中 \(b=1\) 表示两者判定为“已链接”，\(b=0\) 表示“不链接”。
+\end{itemize}
+
+\textbf{正确性（Correctness）。}
+若满足以下条件，则称 \(\text{LRS}\) 是正确的：
+\begin{itemize}
+  \item 对任意 \((\mathsf{pk}_i,\mathsf{sk}_i) \leftarrow \mathsf{KeyGen}(\mathsf{pp})\)（\(i \in [n]\)）、环 \(\mathsf{R}:=(\mathsf{pk}_1,\dots,\mathsf{pk}_n)\) 与任意消息 \(\mathsf{m}\)，验证算法总是接受由签名算法生成的有效签名：
+  \[
+    \mathsf{Verify}\bigl(\mathsf{pp},\ \mathsf{Sign}(\mathsf{pp}, \mathsf{sk}, \mathsf{m}, \mathsf{sc}, \mathsf{R}),\ \mathsf{m},\ \mathsf{sc},\ \mathsf{R}\bigr) = 1.
+  \]
+  \item 对任意由同一 \(\mathsf{sk}\) 在相同作用域字符串 \(\mathsf{sc}\) 下诚实生成的两份签名 \(\sigma,\sigma'\)，链接算法总能正确判定它们为“已链接”：
+  \[
+    \mathsf{Link}(\mathsf{pp}, \sigma, \sigma', \mathsf{sc}) = 1.
+  \]
+\end{itemize}
+
+\textbf{安全性（Security）。}
+\(\text{LRS}\) 应满足三项核心性质：匿名性（anonymity）、作用域可链接性（scoped linkability）与不可栽赃性（non-slanderability）。为刻画安全性实验，定义如下预言机（由挑战者维护）：
+
+\begin{itemize}
+  \item \(\mathsf{KGO}() \to \mathsf{pk}\)：生成一对密钥 \((\mathsf{pk}, \mathsf{sk})\)，返回 \(\mathsf{pk}\)（并在内部记录对应 \(\mathsf{sk}\)）。
+  \item \(\mathsf{CO}(\mathsf{pk}) \to \mathsf{sk}\)：返回与 \(\mathsf{pk}\) 关联的私钥 \(\mathsf{sk}\)。
+  \item \(\mathsf{SO}(\mathsf{sc}, \mathsf{R}, \mathsf{pk}, \mathsf{m}) \to \sigma\)：在作用域 \(\mathsf{sc}\) 下，针对环 \(\mathsf{R}\) 及其中的 \(\mathsf{pk} \in \mathsf{R}\) 生成并返回消息 \(\mathsf{m}\) 的有效签名 \(\sigma\)。
+\end{itemize}
+
+% \begin{algorithm}[!h]
+%     \caption{\(\mathsf{Game}_{\mathsf{anon}}\): 匿名性博弈}
+%     \label{alg:game-anon}
+%     \KwIn{安全参数 \( \lambda \)、环大小上界 \( n \)}
+%     \KwOut{\(1\)（对手获胜）或 \(0\)（对手失败）}
+%     挑战者 \( \mathcal{C} \) 运行 \( \mathsf{Setup}(1^\lambda, 1^n) \) 得到公共参数 \( \mathsf{pp} \)，并初始化预言机 \( \mathsf{KGO}, \mathsf{CO}, \mathsf{SO} \)\;
+%     允许对手 \( \mathcal{A} \) 自适应访问 \( \mathsf{KGO}, \mathsf{CO}, \mathsf{SO} \)\;
+%     对手输出环 \( \mathsf{R} \)、消息 \( \mathsf{m} \)、作用域 \( \mathsf{sc} \) 以及两个索引 \( i_0, i_1 \)\;
+%     挑战者均匀选取 \( b \in \{0,1\} \)，计算
+%     \( \sigma \gets \mathsf{Sign}(\mathsf{pp}, \mathsf{sk}_{i_b}, \mathsf{m}, \mathsf{sc}, \mathsf{R}) \)，并将 \( \sigma \) 返回给 \( \mathcal{A} \)\;
+%     对手输出猜测 \( b' \)\;
+%     \If(\tcp*[f]{获胜条件全部满足}){%
+%       \( b' = b \) \textbf{ and }
+%       \( \mathsf{R} \) 的公钥均由 \( \mathsf{KGO} \) 生成 \textbf{ and }
+%       \( \mathsf{pk}_{i_0}, \mathsf{pk}_{i_1} \in \mathsf{R} \) 且 \( \mathsf{pk}_{i_0} \neq \mathsf{pk}_{i_1} \) \textbf{ and }
+%       \( \mathsf{pk}_{i_0}, \mathsf{pk}_{i_1} \) 从未被用于查询 \( \mathsf{CO} \) \textbf{ and }
+%       \( (\mathsf{pk}_{i_0}, \mathsf{sc}) \) 与 \( (\mathsf{pk}_{i_1}, \mathsf{sc}) \) 从未被用于查询 \( \mathsf{SO} \)
+%     }{%
+%       \Return \( 1 \)
+%     }
+%     \Else{%
+%       \Return \( 0 \)
+%     }
+%   \end{algorithm}
+
+\begin{definition}[匿名性]\label{definition::anonymity}
+若任意对手 \(\mathcal{A}\) 都无法区分环中具体的签名者，则称 \(\text{LRS}\) 具备匿名性。匿名性博弈 \(\mathsf{Game}_{\mathsf{anon}}\) 定义如下：
+\begin{itemize}
+  \item 挑战者 \(\mathcal{C}\) 运行 \(\mathsf{Setup}(1^\lambda, 1^n)\) 得到公共参数 \(\mathsf{pp}\)，并初始化上述预言机。
+  \item 对手 \(\mathcal{A}\) 可自适应访问 \(\mathsf{KGO}, \mathsf{CO}, \mathsf{SO}\)，随后输出环 \(\mathsf{R}\)、消息 \(\mathsf{m}\)、作用域标识 \(\mathsf{sc}\) 以及两个索引 \(i_0, i_1\)。
+  \item 挑战者从 \(\{0,1\}\) 均匀选取 \(b\)，计算
+  \(\sigma \gets \mathsf{Sign}(\mathsf{pp}, \mathsf{sk}_{i_b}, \mathsf{m}, \mathsf{sc}, \mathsf{R})\)，并将 \(\sigma\) 返回给 \(\mathcal{A}\)。
+  \item 对手 \(\mathcal{A}\) 输出猜测 \(b'\)。
+  \item \(\mathcal{A}\) 获胜当且仅当以下条件同时成立：
+  \begin{itemize}
+    \item \(b' = b\)；
+    \item 环 \(\mathsf{R}\) 由 \(\mathsf{KGO}\) 生成的公钥组成，且 \(\mathsf{pk}_{i_0}, \mathsf{pk}_{i_1} \in \mathsf{R}\) 且 \(\mathsf{pk}_{i_0} \neq \mathsf{pk}_{i_1}\)；
+    \item \(\mathsf{pk}_{i_0}, \mathsf{pk}_{i_1}\) 从未被用于查询 \(\mathsf{CO}\)；
+    \item \((\mathsf{pk}_{i_0}, \mathsf{sc})\) 与 \((\mathsf{pk}_{i_1}, \mathsf{sc})\) 从未被用于查询 \(\mathsf{SO}\)
+    （允许对\text{不同于}挑战作用域 \(\mathsf{sc}\) 的作用域进行签名查询，以刻画更强的匿名性）。
+  \end{itemize}
+\end{itemize}
+对手的优势定义为
+\(
+\mathsf{Adv}_{\mathsf{anon}}^{\text{LRS}}(\mathcal{A})=\left|\Pr[b'=b]-\frac{1}{2}\right|。
+\)
+若该优势为可忽略函数，则称方案具备匿名性。
+\end{definition}
+
+\begin{definition}[作用域可链接性]\label{definition::linkability}
+若无对手 \(\mathcal{A}\) 能够在相同作用域下、使用同一私钥生成两份\text{不可链接}的有效签名~\cite{haque2022logarithmic}，则称 \(\text{LRS}\) 具备作用域可链接性。博弈 \(\mathsf{Game}_{\mathsf{link}}\) 定义如下：
+\begin{itemize}
+  \item 挑战者 \(\mathcal{C}\) 运行 \(\mathsf{Setup}(1^\lambda, 1^n)\) 得到 \(\mathsf{pp}\)，并将其提供给 \(\mathcal{A}\)。
+  \item 对手 \(\mathcal{A}\) 可自适应访问 \(\mathsf{KGO}\)、\(\mathsf{CO}\)、\(\mathsf{SO}\)，并输出一组签名
+  \(\{(\mathsf{sc}, \sigma_k, \mathsf{m}_k, \mathsf{R}_k)\}_{k=1}^{q}\)。
+  \item \(\mathcal{A}\) 获胜当且仅当：
+  \begin{itemize}
+    \item 对所有 \(k \in [q]\)，有
+    \(\mathsf{Verify}(\mathsf{pp}, \sigma_k, \mathsf{m}_k, \mathsf{sc}, \mathsf{R}_k)=1\)；
+    \item 存在 \(k_1 \neq k_2\)，使得
+    \(\mathsf{Link}(\mathsf{pp}, \sigma_{k_1}, \sigma_{k_2}, \mathsf{sc})=0\)；
+    \item 每个 \(\mathsf{R}_k\) 的公钥均由 \(\mathsf{KGO}\) 生成，且对所有 \(k\in[q]\)，\(\sigma_k\) 并非由 \(\mathsf{SO}\) 生成，并且对 \(\mathsf{CO}\) 的查询次数严格少于 \(q\)（至多 \(q-1\) 次）。
+  \end{itemize}
+\end{itemize}
+记 \(\mathsf{Adv}_{\mathsf{link}}^{\text{LRS}}(\mathcal{A})\) 为 \(\mathsf{Game}_{\mathsf{link}}\) 的获胜概率。若该概率为可忽略函数，则称方案具备作用域可链接性。
+\end{definition}
+
+\begin{definition}[不可栽赃性]\label{definition::nonslanderability}
+若无对手 \(\mathcal{A}\) 能够生成一份签名，使其在某一作用域下与某诚实签名者的签名\text{错误地}链接，则称 \(\text{LRS}\) 具备不可栽赃性。博弈 \(\mathsf{Game}_{\mathsf{slan}}\) 定义如下：
+\begin{itemize}
+  \item 挑战者 \(\mathcal{C}\) 运行 \(\mathsf{Setup}(1^\lambda, 1^n)\) 得到 \(\mathsf{pp}\)，并将其提供给 \(\mathcal{A}\)。
+  \item 对手 \(\mathcal{A}\) 选择作用域标识 \(\mathsf{sc}\)、消息 \(\mathsf{m}\)、环 \(\mathsf{R}\) 与某个 \(\mathsf{pk}\in \mathsf{R}\)，并将这些输入发送给 \(\mathcal{C}\)。随后 \(\mathcal{C}\) 计算
+  \(\sigma \gets \mathsf{Sign}(\mathsf{pp}, \mathsf{sk}, \mathsf{m}, \mathsf{sc}, \mathsf{R})\)（其中 \(\mathsf{sk}\) 为 \(\mathsf{pk}\) 对应的私钥），并将 \(\sigma\) 返回给 \(\mathcal{A}\)。
+  \item 对手 \(\mathcal{A}\) 可继续与 \(\mathsf{KGO}\)、\(\mathsf{CO}\)、\(\mathsf{SO}\) 交互，最终输出 \((\sigma', \mathsf{m}', \mathsf{R}')\)。
+  \item \(\mathcal{A}\) 获胜当且仅当：
+  \begin{itemize}
+    \item \(\mathsf{Verify}(\mathsf{pp}, \sigma', \mathsf{m}', \mathsf{sc}, \mathsf{R}')=1\) 且
+    \(\mathsf{Link}(\mathsf{pp}, \sigma, \sigma', \mathsf{sc})=1\)；
+    \item \(\mathsf{R}, \mathsf{R}'\) 中的公钥均由 \(\mathsf{KGO}\) 生成，且 \(\mathsf{pk}\) 未被用于查询 \(\mathsf{CO}\) 与 \(\mathsf{SO}\)，并且 \(\sigma'\) 并非由 \(\mathsf{SO}\) 生成。
+  \end{itemize}
+\end{itemize}
+记 \(\mathsf{Adv}_{\mathsf{slan}}^{\text{LRS}}(\mathcal{A})\) 为 \(\mathsf{Game}_{\mathsf{slan}}\) 的获胜概率。若该概率为可忽略函数，则称方案具备不可栽赃性。
+\end{definition}
+
+环签名的不可伪造性可由“可链接性 + 不可栽赃性”共同推出~\cite{AuSY06}。为与第~\ref{sec::lrs-def} 节的算法接口保持一致，上述 \(\mathsf{Link}\) 调用统一采用记号 \(\mathsf{Link}(\mathsf{pp}, \sigma, \sigma', \mathsf{sc})\)。
+
+% 值得注意的是，正如~\cite{AuSY06} 所示，\(\text{LRS}\) 的不可伪造性（unforgeability）可由可链接性与不可栽赃性共同蕴含。由于篇幅所限，形式化安全定义置于附录~\ref{sec::lrs-security-definition}。

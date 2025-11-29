@@ -1,0 +1,17 @@
+
+\textbf{完备性}. 验证等式~(\ref{eq:final_check}) 是通过将子验证等式~(\ref{eq:check_pi_eq})–(\ref{eq:check_pi_phi}) 分别提升至幂 \(\delta_{eq}\)、\(\delta_{b}\)、\(\delta_{o}\)、\(\delta_{d2}\)、\(\delta_{d1}\)、\(\delta_{\phi}\)，然后将结果相乘所得。其正确性直接继承自各子验证等式的正确性。特别的，对于诚实的证明者而言，所有子证明(例如 \(\pi_{\mathsf{eq}}\))均不依赖于 \(g_{n+1}\) 项，聚合证明 \(\pi\) 亦然。附录~\ref{sec:sma-correctness} 对上述各子验证等式分别给出了详细的正确性证明。
+
+对于协议的零知识性和模拟可提取性质，本文提出定理~\ref{theorem:sma-zero-knowledge} 与定理~\ref{theorem:sma-extractable}，两者的证明分别在附录~\ref{sec:sma-zero-knowledge} 和附录~\ref{sec:sma-extractable} 中给出。
+
+% \subsection{零知识性}
+\begin{theorem}
+    \label{theorem:sma-zero-knowledge}
+    \(\text{SMA}\) 在随机预言机模型中满足统计零知识性质。
+\end{theorem}
+
+% \subsection{模拟可提取性}
+\begin{theorem}
+    \label{theorem:sma-extractable}
+    在 \((2n,n)\)-DLOG 假设下，\(\text{SMA}\) 在随机预言机模型与代数群模型中满足模拟可提取性质。
+\end{theorem}
+

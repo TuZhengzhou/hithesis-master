@@ -1,0 +1,47 @@
+集合成员关系证明的目标是：在不泄露集合元素索引 \(\ell \in [1,m]\) 的前提下，证明某个值私有元素 \(\phi_\ell \in \Phi\) 确实属于给定集合\(\Phi := (\phi_1, \phi_2, \dots, \phi_m) \in \mathbb{Z}_p^m\)。
+
+% \subsection{基本设置}
+
+本文基于 type-3 双线性群系统\(\mathcal{G} := (p, \GF, \GS, \GT, e)\)，其中 \( e: \GF \times \GS \to \GT \) 为双线性映射。公共参考字符串与文献~\cite{libert2010concise} 中的向量承诺方案一致，定义为：
+\[
+\mathsf{pp} = \{ (g_i := g^{\beta^i})_{i \in [0, 2n] \setminus \{n+1\}}, (\bar{g}_i := \bar{g}^{\beta^i})_{i \in [0,n]} \},
+\]
+其中\(n \ge m\)。
+
+在源群 \(\mathbb{G}_1\) 上定义 Pedersen 承诺 \(C = g^{r} \cdot g_1^{\phi_\ell}\)，其中 \(r \sample \mathbb{Z}_p\) 为盲因子。由此，集合成员关系可形式化为关系：
+\[
+\mathcal{R}_{\mathsf{pp}}^{\text{SMA}}
+= \{ (\Phi, C; \phi_\ell, r) : C = g^r \cdot g_1^{\phi_\ell} \wedge \phi_\ell \in \Phi \}.
+\]
+
+% \subsection{基于 one-hot 向量的成员表示}
+
+为了在零知识证明中以代数形式表达“\(\phi_\ell \in \Phi\)”的成员关系，本文引入 one-hot 向量 \(\boldsymbol{b} := (b_1, \dots, b_n) \in \{0,1\}^n\)，满足\(b_\ell = 1,\quad b_i = 0\ (i \neq \ell)\)，即仅在第 \(\ell\) 个位置为 \(1\)。通过该向量，可以将成员关系等价重写为式(\ref{eq:sma-base:sma-relation-specific}): 
+\begin{equation}
+    \langle \boldsymbol{b}, \Phi \parallel \boldsymbol{0}^{n-m} \rangle = \phi_\ell \wedge 
+    \langle \boldsymbol{b}, (\boldsymbol{b} - \boldsymbol{1}) \rangle = 0 \wedge 
+    \langle \boldsymbol{b}, \boldsymbol{1}^m \parallel \boldsymbol{0}^{n-m} \rangle = 1
+    \label{eq:sma-base:sma-relation-specific}
+\end{equation}
+
+% 在群 \(\mathbb{G}_2\) 上定义使用 Pedersen 向量承诺：
+% \[
+% (\bar{C}_b, r_b) \leftarrow \mathsf{PVC.Com}((\bar{g}_i := \bar{g}^{\beta^i})_{i \in [0,n]}, \boldsymbol{b}) \in \mathbb{G}_2,
+% \]
+% 其中 \(r_b \sample \mathbb{Z}_p\) 为盲因子。由于\(\boldsymbol{b} \)为one-hot 向量，因此有 \(\bar{C}_b = \bar{g}^r \cdot \bar{g}_{\ell} = \bar{g}^r \cdot \prod_{i=1}^{m} \bar{g}_{i}^{b_i}\)
+
+% 综合以上设定，集合成员关系的代数形式可定义为：
+% \[
+% \mathcal{R}_{\mathsf{pp}}^{\text{SMA}} =
+% \left\{
+% (\Phi, C, \bar{C}_b; \phi_\ell, r, \boldsymbol{b}, r_b) :
+% \begin{array}{l}
+% C = g^r \cdot g_1^{\phi_\ell}, \\[3pt]
+% \langle \bar{C}_b = \bar{g}^r \cdot \bar{g}_{\ell}, \\[3pt]
+% \langle \boldsymbol{b}, \Phi \parallel \boldsymbol{0}^{n-m} \rangle = \phi_\ell, \\[3pt]
+% \langle \boldsymbol{b}, (\boldsymbol{b} - \boldsymbol{1}) \rangle = 0, \\[3pt]
+% \langle \boldsymbol{b}, \boldsymbol{1}^m \parallel \boldsymbol{0}^{n-m} \rangle = 1
+% \end{array}
+% \right\}.
+% \]
+其中，约束\(\langle \boldsymbol{b}, (\boldsymbol{b} - \boldsymbol{1}) \rangle = 0\)确保向量\(\boldsymbol{b}\)是仅包含\(0\)或\(1\)的二进制向量，约束\(\langle \boldsymbol{b}, \boldsymbol{1}^m \parallel \boldsymbol{0}^{n-m} \rangle = 1\)确保二进制向量\(\boldsymbol{b}\)仅包含一个\(1\)。两者共同构成\(\boldsymbol{b}\)的 one-hot 约束。

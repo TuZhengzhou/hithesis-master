@@ -1,0 +1,40 @@
+为了实现前节所述的模块化可链接环签名框架，本节给出各功能模块所依赖的基础组件定义与接口说明。
+
+\vspace{0.8em}
+\noindent\textbf{(1) 集合成员关系证明 \(\text{SMA}\).}  
+设 \( \text{SMA} := (\textsf{PP-Gen}, \textsf{Com}, \textsf{Prove}, \textsf{Verify}) \) 为第~\ref{sec:sma} 章中提出的常数大小集合成员关系零知识证明协议。按照注记~\ref{remark:sma-prove-verify-syntax-extend} 的说明，算法 \textsf{Prove} 与 \textsf{Verify} 被扩展为可额外接受一个标签，用于在后续环签名构造中实现消息绑定。
+
+\vspace{0.8em}
+\noindent\textbf{(2) 哈希函数.}  
+定义两个抗碰撞的密码学哈希函数：
+\[
+\mathcal{H}_{\phi}, \mathcal{H}_{L} : \{0,1\}^* \to \mathbb{Z}_p,
+\]
+其中 \(\mathcal{H}_{\phi}\) 用于将群元素随机映射至域元素，\(\mathcal{H}_{L}\) 用于生成签名的链接元素。
+
+\vspace{0.8em}
+\noindent\textbf{(3) 具有承诺传递能力的 zkSNARK \(\mathsf{cc}\Pi\).}  
+令 \(\mathsf{cc}\Pi := (\mathsf{KG}, \mathsf{Prv}, \mathsf{Vrf}, \mathsf{VerC})\) 为用于关系 \(\mathcal{R}_{\mathsf{kos}}\) 的 ccSNARK。关系 \(\mathcal{R}_{\mathsf{kos}}\)描述了签名者对私钥 \(\mathsf{sk}_\ell\) 及其对应公钥 \(\phi_\ell\) 的知识。公开输入为\(x := (\mathsf{sc}, L)\)，其中 \(\mathsf{sc}\) 为作用域字符串，标识签名所在的上下文，\(L\) 为链接元素。证据为 \(w = (u, v)\)，其中 \(u := \phi_\ell\) 为承诺部分，\(v := \mathsf{sk}_\ell\) 为\(\phi_\ell\)的私钥。同时，\(\mathcal{M}\) 表示一个公共映射函数。  
+则关系 \(\mathcal{R}_{\mathsf{kos}}\) 定义如下：
+\[
+\mathcal{R}_{\mathsf{kos}} = \left\{ 
+\bigl((\mathsf{sc}, L), (u:=\phi_\ell, v:=\mathsf{sk}_\ell) \bigr) : 
+\begin{aligned}
+\phi_\ell = \mathcal{H}_{\phi}(\mathcal{M}(\mathsf{sk}_\ell)) \\
+\wedge \; L = \mathcal{H}_{L}(\mathsf{sc}, \mathsf{sk}_\ell)
+\end{aligned}
+\right\}.
+\]
+该组件用于证明签名者确实拥有合法私钥，并且正确生成了对应的链接元素。
+
+\vspace{0.8em}
+\noindent\textbf{(4) 承诺一致性 zkSNARK \(\mathsf{lk}\Pi\).}  
+令 \(\mathsf{lk}\Pi := (\mathsf{KG}, \mathsf{Prv}, \mathsf{Vrf})\) 为针对第~\ref{sec:pre:zk-SNARKs} 节所定义关系 \(\mathcal{R}_{\mathsf{link}}\) 的零知识证明系统。\(\mathsf{lk}\Pi\) 用于验证两个承诺确实对应同一隐藏值。此处用于验证SMA中对公钥的承诺和\(\mathsf{cc}\Pi\)对公钥的承诺打开到相同值，从而保证集合成员证明与私钥知识证明是对同一个公钥生成的。
+
+\vspace{0.8em}
+\noindent\textbf{(5) 公钥与环结构.}
+设 \((\mathsf{pk}', \mathsf{sk})\) 为 PKI 系统中的一对密钥，满足 \(\mathsf{pk}' = \mathcal{M}(\mathsf{sk})\)，其中 \(\mathcal{M}\) 为公开映射函数，要求从 \(\mathsf{pk}'\) 推导出对应私钥 \(\mathsf{sk}\) 在计算上是不可行的。由于 \(\text{SMA}\) 的计算域为 \(\mathbb{Z}_p\)，而 \(\mathsf{pk}'\) 不一定属于该域，签名者需使用哈希函数 \(\mathcal{H}_{\phi}\) 将 \(\mathsf{pk}'\) 哈希到 \(\phi \in \mathbb{Z}_p\)。因此，本方案定义的公钥为：
+\[
+\mathsf{pk} := (\mathsf{pk}', \phi),
+\]
+其中 \(\phi = \mathcal{H}_{\phi}(\mathsf{pk}')\)，对应的私钥仍为 \(\mathsf{sk}\)。环 \(\mathsf{R} := (\phi_1, \ldots, \phi_m)\) 是一组公开的哈希公钥列表，且要求每个 \(\phi_i\) 均通过相同的映射函数 \(\mathcal{M}\) 生成。

@@ -1,0 +1,35 @@
+本节通过在 Ubuntu 20.04.6 LTS(16 GB RAM，单核 CPU)上对每个测试操作独立运行 100 次来评估方案性能，实验环境与章\ref{sec:sma-exp}中一致。代码已公开\footnote{\url{https://anonymous.4open.science/r/lrs-v2-FE83}}。
+
+LRS 使用 Rust 实现。其中，集合成员关系论证(\(\text{SMA}\))基于 \texttt{ark-ec} 库中的 \(BN254\) 椭圆曲线实现。签名生成过程中的映射 \(\mathcal{M}\) 用 BabyJubJub 椭圆曲线的群指数运算\footnote{\url{https://github.com/iden3/circomlib/blob/master/circuits/babyjub.circom}}实例化，设置 \(\mathsf{pk}' = P^{\mathsf{sk}}\)，其中 \(P\) 是 BabyJubJub 的生成元；\(\mathcal{H}_\phi\) 被实例化为 MiMC 哈希\footnote{\url{https://github.com/iden3/circomlib/blob/master/circuits/mimc.circom}}，这两者都对 SNARK 电路较为友好。通过对 \texttt{legogro16}\footnote{\url{https://github.com/lovesh/legogro16}} 中 \(\mathsf{cc}\Pi\) 与 \(\mathsf{lk}\Pi\) 的实现进行轻量修改并集成，得到了最终的 LRS 构造。
+
+本文还实现并对比了多种当前的代表性方案，包括 LLRing~\cite{hui2024llring}、OmniRing~\cite{lai2019omniring} 和 DualDory~\cite{bootle2022dualdory}，它们都在 \(BN254\) 曲线上实现，并且验证效率较高。可以观察到，诸如 LLRing(包含 LLRing-DL 与 LLRing-P 两个变体)以及 DualDory 之类的方案，更适用于静态环场景：验证者可以对与环相关的部分进行预计算(offline computation)，从而将真正在线验证时的计算量(online computation)显著降低。为此，评测中同时给出了“将预计算计入验证时间”和“将预计算剔除出验证时间”两种情况，分别对应图~\ref{fig:Verify_Time_woPC} 与图~\ref{fig:Verify_Time_wPC}。
+
+\begin{figure*}[!h]
+  \centering
+  \includegraphics[scale=0.45]{pic/Verify_Time_woPC.eps}
+  \caption{临时环设置下的签名验证时间}
+  \label{fig:Verify_Time_woPC}
+\end{figure*}
+
+\begin{figure*}[!h]
+  \centering
+  \includegraphics[scale=0.45]{pic/Verify_Time_wPC.eps}
+  \caption{静态环设置下的签名验证时间}
+  \label{fig:Verify_Time_wPC}
+\end{figure*}
+
+\textbf{验证时间}。分别测量了临时环和静态环下的验证性能，对应图~\ref{fig:Verify_Time_woPC} 与图~\ref{fig:Verify_Time_wPC}。可以看到，当环大小不超过 \(2^{12}\) 时，验证时间几乎保持不变，其根本原因在于方案中只有 \(\text{SMA}\) 一部分与环大小相关；而 \(\text{SMA}\) 只需要在 \(\mathbb{Z}_p\) 中执行 \(\mathcal{O}(n)\) 次运算，这类运算比群指数运算和配对快几个数量级。除此之外，验证阶段只包含常数数量的群幂运算和配对，整体大约在 \(10\)ms 量级。
+
+在不允许预计算的临时环场景中(图~\ref{fig:Verify_Time_woPC})，当环大小超过 \(2^6 ( = 64)\) 后，LRS 开始明显优于其它方案，并且在更大的环规模下保持领先，这与在大规模临时环上的设计初衷一致。即使在允许其它方案进行预计算的静态环设置下(图~\ref{fig:Verify_Time_wPC}，标注为 -wPC / -wPP 的情况)，在环大小介于 \(2^7\) 与 \(2^{16}\) 之间时，所提方案仍能取得最优或接近最优的验证时间。
+
+\begin{figure*}[h]
+  \centering
+  \includegraphics[scale=0.45]{pic/Sign_Time_logY.eps}
+  \caption{签名生成时间}
+  \label{fig:Sign_Time}
+\end{figure*}
+
+\textbf{签名时间}。签名生成时间如图~\ref{fig:Sign_Time} 所示。在该 LRS 中，总签名时间可以拆成两部分：一部分是与环规模相关的集合成员论证 \(\text{SMA}\)，其开销随环大小呈线性增长；另一部分是与环无关的“私钥知识证明”(即基于 \(\mathsf{cc}\Pi\) 与 \(\mathsf{lk}\Pi\) 的部分)，这部分在实验环境中带来了大约 \(145.6\)ms 的固定开销。正是这部分固定开销，使得图~\ref{fig:Sign_Time} 中的 LRS 曲线在小环阶段出现了一个明显的弯曲段。  
+当环大小继续增大、\(\text{SMA}\) 的 \(\mathcal{O}(n)\) 群指数运算开始占主导时，曲线逐渐变直，呈现出“签名时间 \(\propto\) 环大小”的线性关系。尽管方案存在这部分固定成本，但其线性系数较小，因此当环大小超过 \(2^9(=512)\) 左右时，该 LRS 在所有对比方案中给出了最快的签名时间。
+
+综上所述，实验结果表明，该构造在保持常数大小签名的同时，能够在大环场景下实现对临时环和静态环都友好的验证时间，并且在签名时间上也能随着环规模线性扩展，从而具备较强的实际可用性。

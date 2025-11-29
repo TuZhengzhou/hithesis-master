@@ -1,0 +1,174 @@
+% 定义语言
+% 非知识的零知识证明: 完备性, 语言成员性, 零知识性
+% 知识的零知识证明: 完备性, 知识稳健性(提取器保证), 零知识性
+
+零知识证明是一种具有完备性、可靠性和零知识性的证明系统。本节首先从关系、语言等基础定义出发，逐步介绍本文将涉及的零知识证明系统。
+
+\subsection{零知识证明定义及性质}
+\label{sec:pre:zk-define}
+
+\textbf{关系与语言}。对于任意多项式时间判定关系\(R(x, w)\)，如果二元组\((x,w)\)满足关系\(R\)，即\(R(x,w)=1\)，那么称$x$为陈述，$w$为陈述$x$的证据。基于关系，给出语言的定义如下: 
+\begin{definition}[语言(Language)]
+    对于任意多项式时间判定关系\(R\)，关系\(R\)的语言$\mathcal{L}$是满足关系\(R\)的二元组\((x,w)\)中陈述的$x$集合:
+    \[
+        \mathcal{L}=\{x \mid \exists w: R(x,w)=1\}.
+    \]
+\end{definition}
+
+基于关系和语言，可以给出交互式证明/论证系统系统的定义。
+
+\begin{definition}[交互式证明/论证系统]
+    设安全参数为 \(1^{\lambda}\)，语言 \(\mathcal{L}\subseteq\{0,1\}^*\) 由多项式时间可判定关系 \(\mathcal{R}(x,w)\) 诱导: \(\mathcal{L}=\{x\mid \exists w:\ \mathcal{R}(x,w)=1\}\)。两台概率多项式时间(Probabilistic Polynomial Time, PPT)算法 \(\mathsf{P},\mathsf{V}\) 在公共输入(陈述) \(x\) 上交互；证明者可持有私有证据 \(w\)(若 \(x\in\mathcal{L}\))。记
+    \[
+    \langle \mathsf{P}(x,w),\mathsf{V}(x)\rangle(1^\lambda)\in\{\mathsf{acc},\mathsf{rej}\}
+    \]
+    为交互的接受/拒绝结果(概率取自双方随机性)。
+    若 \((\mathsf{P},\mathsf{V})\) 满足完备性(Completeness)和稳健性(Soundness)性质，则称其为 \(\mathcal{L}\) 的
+    \text{交互式证明系统}(interactive proof system)或
+    \text{交互式论证系统}(interactive argument system): 
+    \begin{itemize}
+      \item \textbf{完备性}: 真命题几乎总被接受。
+      \[
+      \forall \lambda,\ \forall x\in\mathcal{L},\ \exists w:\ \mathcal{R}(x,w)=1,\ 
+      \Pr\!\big[\langle \mathsf{P}(x,w),\mathsf{V}(x)\rangle=\mathsf{acc}\big]\ \ge 1-\mathsf{negl}(\lambda).
+      \]
+      若上式概率等于 \(1\)，称为\text{完美完备}；若为 \(1-\epsilon(\lambda)\) 且 \(\epsilon\) 可忽略，称为\text{统计/计算完备}(按 \(\epsilon\) 的来源区分)。
+    
+      \item \textbf{稳健性}: 假命题几乎不被任何(甚至恶意)证明者骗过
+      \[
+      \forall \lambda,\ \forall x\notin\mathcal{L},\ \forall \mathsf{P}^{*}:
+      \Pr\!\big[\langle \mathsf{P}^{*}(x),\mathsf{V}(x)\rangle=\mathsf{acc}\big]\ \le \mathsf{negl}(\lambda).
+      \]
+      若 \(\mathsf{P}^{*}\) 不受计算能力限制，称为\text{信息论(证明)稳健性}，此时 \((\mathsf{P},\mathsf{V})\) 为\text{证明系统}\footnote{例如合数语言\(\mathcal{L}_{\mathrm{comp}}=\{\,n\in\mathbb{N}\mid \exists\,a,b>1:\ ab=n\,\}\)，其证明系统可以设置为``\(\mathsf{P}\) 发送 \((a,b)\)；\(\mathsf{V}\) 检查 \(a>1,b>1,ab=n\)，成立则 \(\mathsf{acc}\)"。该系统的完备性和稳健性较为显然，给定\(n=35\)，取 \((a,b)=(5,7)\) 则验证通过；给定\(n=7\)，则无法验证通过。}；
+      若系统是在\text{计算}安全假设下构造的，即只要求对 PPT 敌手可靠，称为\text{计算(论证)稳健性}，此时 \((\mathsf{P},\mathsf{V})\) 为\text{论证系统}。
+    \end{itemize}
+\end{definition}
+
+在隐私保护、监管最小披露等场景中，往往要求在不暴露证据 \(w\) 的前提下，仅让验证者确信 \(x\in\mathcal{L}\)，这就需要\text{零知识性}(Zero Knowledge)的性质；此外，在许多实际系统中，还需要确保证明者\text{确实掌握}使语句成立的证据，而不是仅仅让语句“表面上成立”。例如在数字签名验证中，必须保证生成签名的人真的知道对应的私钥，而不是仅伪造出一个通过验证的签名。因此，这类系统不仅要求“存在某个使 \(R(x,w)=1\) 的 \(w\)”（即语言成员性），还要保证证明者真的知道这样一个 \(w\)。这一性质即为\text{知识稳健性}(Knowledge Soundness)。
+
+\begin{definition}[零知识性]
+给定关系 \(\mathcal{R}(x,w)\) 与语言 \(\mathcal{L}=\{x\mid \exists w:\mathcal{R}(x,w)=1\}\)。对交互式系统 \((\mathsf{P},\mathsf{V})\)，若对任意安全参数 \(1^{\lambda}\) 、任意满足 \(\mathcal{R}(x,w)=1\) 的 \((x,w)\)，以及任意(可能恶意的) PPT 验证者 \(\mathsf{V}^{*}\)，都存在PPT \text{模拟器} \(\mathsf{Sim}\)，使得\(\mathsf{V}^{*}\)无法区分与其交互的是证明者还是模拟器：
+\[
+\mathsf{view}^{\mathsf{V}^{*}}_{\langle \mathsf{P}(x,w),\,\mathsf{V}^{*}(x)\rangle}(1^{\lambda})
+\ \approx\
+\mathsf{Sim}^{\mathsf{V}^{*}}(x,1^{\lambda}),
+\]
+则称该系统具备零知识性。其中“\(\approx\)”表示不可区分。
+\end{definition}
+
+\begin{definition}[知识稳健性]
+给定关系 \(\mathcal{R}(x,w)\) 与语言 \(\mathcal{L}\)。对交互式系统 \((\mathsf{P},\mathsf{V})\)，若对任意 PPT 证明者敌手 \(\mathsf{P}^{*}\) 与任意公共输入 \(x\)，一旦\(\mathsf{P}^{*}\)能够以不可忽略的概率通过验证：
+\[
+\Pr\!\big[\langle \mathsf{P}^{*}(x),\,\mathsf{V}(x)\rangle=\mathsf{acc}\big]\ \ge\ \varepsilon(\lambda),
+\]
+则存在 PPT \text{提取器} \(\mathsf{E}\) 能够以不可忽略的概率提取出证据：
+\[
+\Pr\!\big[\,\mathcal{R}\big(x,\,\mathsf{E}^{\mathsf{P}^{*}}(x)\big)=1\,\big]\ \ge\ \mathsf{poly}\!\big(\varepsilon(\lambda)\big).
+\]
+则称该系统具备知识稳健性。其中 \(\varepsilon(\lambda)\) 为非忽略函数，\(\mathsf{poly}(\cdot)\) 为某多项式函数。
+\end{definition}
+
+基于证明系统、零知识性和知识稳健性，给出如下零知识证明(ZK Proof, ZKP)/论证(ZK Argument, ZKA)和知识的零知识证明(ZKP of Knowledge, ZKPoK)/论证(ZKA of Knowledge, ZKAoK)定义。
+
+\begin{definition}[零知识证明/论证]
+    具有零知识性的证明系统。
+\end{definition}
+
+\begin{definition}[知识的零知识证明/论证]
+    具有零知识性和知识稳健性的证明系统。
+\end{definition}
+
+在上述定义的基础上，进一步去掉证明系统双方的交互，仅通过公共参考字符串(Common Reference String, CRS)或 Fiat-Shamir 变换实现一次性证明与验证（证明者只需发送一次被称为证明的消息，验证者即可给出输出），可以得到\text{非交互式零知识证明/论证}。
+
+在隐私保护签名等场景中，敌手不仅能自己构造证明，还能观察到他人生成的证明，这种场景下的稳健性被定义为 \text{模拟可提取性}(simulation Extractability)。其要求敌手 \(\adv\) 在观察到若干由模拟器 \(\mathsf{Sim}\) 生成证明后，仍然不能构造出一个“新的、未曾被模拟过但能通过验证器检查”的假证明。
+
+\begin{definition}[模拟可提取性]
+设有一个非交互零知识论证系统
+\[
+(\mathsf{PP\text{-}Gen}, \mathsf{Prove}, \mathsf{Verify})
+\]
+用于证明由公共参数 $\mathsf{pp}$ 参数化的关系 $\mathcal{R}_{\mathsf{pp}}$。若对任意安全参数 $\lambda \in \mathbb{N}$、任意 PPT 敌手 $\adv$，都存在一个 PPT 提取器 $\mathcal{E}_{\adv}$，该提取器能够编程随机预言机 $\mathcal{O}$ 并调用模拟器 $\mathsf{Sim}$，使得下面的概率是可忽略的: 
+\[
+\Pr\left[
+\begin{array}{c}
+(\mathsf{pp},\tau) \gets \mathsf{PP\text{-}Gen}(1^\lambda, \mathsf{lp})\\
+(x,\pi) \gets \adv^{\mathcal{O},\,\mathsf{Sim}(\cdot,\cdot,\tau)}(\mathsf{pp}) \\
+w \gets \mathcal{E}_{\adv}(\mathsf{pp},x,\pi)
+\end{array}
+:\;
+\begin{array}{c}
+\mathsf{Verify}(\mathsf{pp},x,\pi)=1 \\
+\wedge \ (x,w) \notin \mathcal{R}_{\mathsf{pp}} \\
+\wedge \ (x,\pi) \notin Q
+\end{array}
+\right] \le \mathsf{negl}(\lambda),
+\]
+其中 $Q$ 是敌手 $\adv$ 通过向模拟器 $\mathsf{Sim}(\cdot,\cdot,\tau)$ 发起查询而获得的“陈述–证明”对的集合。
+\end{definition}
+
+\subsection{通用与专用零知识证明}
+\label{sec:pre:zk-common-specific}
+
+零知识证明协议的研究可以大致划分成针对通用问题和针对特定问题两类。零知识证明提出后，\citet{goldreich1991proofs} 指出任何 NP 问题都存在对应的零知识证明系统，而任何 NP 问题都可以在多项式时间内规约到 NPC 问题。因此，研究某类 NPC 问题(例如可满足类问题)的证明方法，就可以将其他问题快速归约到该类通用问题解决，从而实现通用方法的零知识证明协议。另一类则针对特定问题，如离散对数、范围/集合成员、承诺等式展开研究，该类零知识证明的优势是在特定问题上的证明上更高效，但表达力有限、难复用于任意计算。
+
+本文第\ref{sec:sma}章构建了针对集合成员关系的高效零知识证明协议 SMA。第\ref{sec:lrs}章环签名方案的构建中，将使用针对承诺一致性的专用协议组件和基于证明算数电路可满足性(Arithmetic Circuit Satisfiability, AC-SAT)问题的通用协议组件。算术电路可满足性定义如下:
+
+\begin{definition}[算术电路可满足性]
+给定有限域 \(\mathbb{F}\)，一个\text{算术电路} \(\mathcal{C}\) 由加法/常数倍/乘法门及连线组成，门的输入输出均取值于 \(\mathbb{F}\)。
+记输入为 \((x,w)\)（公开输入与见证），输出为 \(y\)。电路可满足性判定为：是否存在赋值使得 \(\mathcal{C}(x,w)=y\) 与指定约束一致；在 ZK 语境中通常令 \(y\) 固定为 \(1\)(“陈述成立”)。
+\end{definition}
+
+\subsection{简洁非交互式零知识论证及变体}
+\label{sec:pre:zksnarks-varients}
+
+与一般的非交互式零知识知识论证相比，简洁非交互式零知识论证(zero-knowledge Succinct Non-interactive Arguments of Knowledge, zkSNARKs)~\cite{micali2000computationally,campanelli2019legosnark}对\text{证明长度}与\text{验证复杂度}提出了更严格的简洁性(Succinct)要求：
+\[
+|\pi| = \mathsf{poly}(\log |w|), 
+\qquad
+T_{\mathsf{Verify}} = \mathsf{poly}(|x| + \log |w|),
+\]
+其中 $|\pi|$ 表示证明大小，$|x|$ 与 $|w|$ 分别为陈述与证据的长度。zkSNARKs 要求常数级或对数级长度的证明与高效的验证开销。
+
+本小节将回顾两类与后续方案直接相关的组件: 一是是具有承诺-携带能力的 commit-carrying zkSNARK(记为 \(\text{cc-SNARK}\))，二是专门针对承诺一致性关系的证明系统 \(\mathsf{CP}_{\mathsf{link}}\)。
+
+\(\text{cc-SNARK}\) 是具有“承诺-携带”能力的一类 zkSNARK 扩展协议。其需要在证明生成时承诺证据的一部分，使得这一部分可以在后续的证明中以承诺的形式继续使用。为此，它把证据\(w \;=\; (u, v)\)分成两部分，其中 \(u\) 需要进行承诺，被称为承诺部分(committed portion)；\(v\) 则只在当前证明中使用、无需承诺。
+
+\begin{definition}[cc-SNARK~{\cite{campanelli2019legosnark}}]
+设 \(\{\mathcal{R}_{\lambda}\}_{\lambda \in \mathbb{N}}\) 是一族 NP 关系。一个针对该关系族的 \(\text{cc-SNARK}\) 由四个PPT 算法\((\mathsf{KG}, \mathsf{Prv}, \mathsf{Vrf}, \mathsf{VerC})\)组成:
+\begin{itemize}
+    \item \(\mathsf{KG}(1^\lambda, \mathcal{R}) \to (\mathsf{pp}, \tau)\): 给定安全参数 \(1^\lambda\) 和关系 \(\mathcal{R} \in \mathcal{R}_\lambda\)，输出陷门 \(\tau\)和公共参数 \(\mathsf{pp}\)。\(\mathsf{pp}\) 包括承诺密钥\(\mathsf{ck}\)，证明密钥\(\mathsf{ek}\)和验证密钥\(\mathsf{vk}\)。
+    
+    \item \(\mathsf{Prv}(\mathsf{ek}, x, w) \to (C, \pi; o)\): 给定 \(\mathsf{ek}\)、陈述 \(x\)，以及满足 \(\mathcal{R}(x,w)=1\) 的证据 \(w = (u,v)\)，输出\((C, \pi; o)\)，其中 \(C\) 是对 \(u\) 的承诺，\(o\) 是承诺的打开信息。
+    
+    \item \(\mathsf{Vrf}(\mathsf{vk}, x, C, \pi) \to b\): 给定 \(\mathsf{vk}\)、陈述 \(x\)、承诺 \(C\) 与证明 \(\pi\)，输出 \(b \in \{0,1\}\)，表示拒绝或接受。
+    
+    \item \(\mathsf{VerC}(\mathsf{ck}, C, u, o) \to b\): 给定承诺密钥 \(\mathsf{ck}\)、承诺 \(C\)、消息 \(u\) 及打开信息 \(o\)，输出 \(b \in \{0,1\}\)。若 \(C\) 确实是对 \(u\) 的承诺，则必有\(\mathsf{VerC}(\mathsf{ck}, C, u, o) = 1\)。
+\end{itemize}
+\end{definition}
+
+本文要求 cc-SNARK 具有模拟可提取性和绑定性。其中模拟可提取性与节~\ref{sec:pre:zk-define}的定义类似，要求敌手在观察到若干由模拟器 \(\mathsf{Sim}\) 生成证明后，仍然不能构造出一个“新的、未曾被模拟过但能通过验证器检查”的假证明；绑定性与承诺方案中的绑定性定义类似，要求敌手不能将同一个承诺 \(C\) 成功打开到两个不同的消息。
+
+在很多以“承诺+证明”为核心的协议中，需要证明的不是“这个约束电路被正确求值了”，而是“多个承诺承诺的是同一向量/同一消息”，也就是所谓的承诺链接(commitment linking)。Campanelli 等人将“多个承诺承诺的是同一向量/同一消息”形式化定义为关系\(\mathcal{R}_{\mathsf{link}}\)，并提出的 \(\mathsf{CP}_{\mathsf{link}}\) 协议证明该关系~\cite{campanelli2019legosnark, KiltzW15}。
+
+给定承诺\(C'\)和\((C_1,\dots,C_k)\)，设每个 \(C_i\) 使用向量承诺密钥 \(\boldsymbol{h} \in \mathbb{G}^n\) 承诺，长度 \(n_i \le n\)；\(C'\) 使用另一组密钥 \(\boldsymbol{f} \in \mathbb{G}^m\) 承诺，满足\(\sum_{i=1}^k n_i = m\)。\((o_1,\ldots,o_l), o'\) 分别是它们的打开信息。定义关系 \(\mathcal{R}_{\mathsf{link}}\): 
+\[
+    \mathcal{R}_{\mathsf{link}}=\left\{
+        \begin{array}{c}
+            \left(C',(C_i)_{i\in[k]};(\boldsymbol{u}_i)_{i\in[k]},(o_i)_{i\in[k]},o' \right): \\
+            \bigwedge_{i \in [k]} C_i = \langle (o_i, \boldsymbol{u}_i), \boldsymbol{h}_{[0,n_i]} \rangle \ \wedge \
+             C' = \langle (o', \boldsymbol{u}_1, \cdots, \boldsymbol{u}_l), \boldsymbol{f} \rangle
+        \end{array}  
+    \right\}.
+\]
+
+\(\mathsf{CP}_{\mathsf{link}}\) 包含\((\mathsf{KG}, \mathsf{Prv}, \mathsf{Vrf})\) 三个 PPT 算法: 
+\begin{itemize}
+    \item \(\mathsf{CP}_{\mathsf{link}}.\mathsf{KG}(1^\lambda, \mathcal{R}_{\mathsf{link}}, \mathsf{ck}', \mathsf{ck}) \to (\mathsf{ek}, \mathsf{vk})\): 用不同的承诺密钥初始化系统；
+    \item \(\mathsf{CP}_{\mathsf{link}}.\mathsf{Prv}(\mathsf{ek}, x, w) \to \pi\): 生成证明；
+    \item \(\mathsf{CP}_{\mathsf{link}}.\mathsf{Vrf}(\mathsf{vk}, x, \pi) \to \{0,1\}\): 验证证明。
+\end{itemize}
+
+\(\mathsf{CP_{link}}\) 具备(一次性)模拟可提取性与零知识性~\cite{KiltzW15}。证明者计算开销为 \(4(m + k + 1)\) 的群幂运算，并生成两个 \(\GF\) 元素作为证明；验证者计算开销为 \(k + 1\) 次群幂运算和 \(k + 3\) 次配对。
+
+
+本文默认协议具有知识稳健性而不仅是稳健性。并且将主要面向计算安全的场景，且对应的协议是论证而非证明。但由于“零知识证明”更广为人知，后续统一称之为“证明”。

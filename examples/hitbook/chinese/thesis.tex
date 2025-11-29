@@ -16,7 +16,7 @@
 %      `\\//`   \\   \./    \\ /     //    \\./   \\   //   \\ |/ /
 %     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\documentclass[fontset=fandol,type=bachelor,campus=harbin]{hithesisbook}
+\documentclass[fontset=fandol,type=master,campus=shenzhen]{hithesisbook}
 % 此处选项中不要有空格
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % 必填选项
@@ -97,7 +97,77 @@
 % citetwo=comma|endash
 %   含义：相邻两个参考文献中的连接符是由逗号：[1,2]还是短线[1-2]。默认endash
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\sample}{\xleftarrow{\$}}
+\newcommand{\adv}{\mathcal{A}}
+\newcommand{\bin}{\{0,1\}}
+\def\GF{\mathbb{G}_{1}}
+\def\GS{\mathbb{G}_2}
+\def\GT{\mathbb{G}_{T}}
+\newcommand{\thref}[1]{定理~\ref{#1}}
+
+\usepackage{adjustbox}
+\usepackage{amsmath}
+\usepackage{amssymb}
+% \usepackage{algpseudocode}
+% \usepackage{float}
+\usepackage{makecell}
+\usepackage{mathtools}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\tcbset{
+  colback=gray!4, colframe=gray!30!black,breakable,
+  boxrule=0.3pt, arc=2mm, left=1mm, right=1mm,
+  fonttitle=\bfseries, title style={colback=gray!10},
+  before skip=6pt, after skip=6pt
+}
 \usepackage{hithesis}
+
+% % 定义可分页的算法环境
+% \makeatletter
+% \newenvironment{breakablealgorithm}
+%   {% \begin{breakablealgorithm}
+%    \begin{center}
+%      \refstepcounter{algorithm}% New algorithm
+%      \hrule height.8pt depth0pt \kern2pt% \@fs@pre for \@fs@ruled
+%      \renewcommand{\caption}[2][\relax]{% Make a new \caption
+%        {\raggedright\textbf{\ALG@name~\thealgorithm} ##2\par}%
+%        \ifx\relax##1\relax % #1 is \relax
+%          \addcontentsline{loa}{algorithm}{\protect\numberline{\thealgorithm}##2}%
+%        \else % #1 is not \relax
+%          \addcontentsline{loa}{algorithm}{\protect\numberline{\thealgorithm}##1}%
+%        \fi
+%        \kern2pt\hrule\kern2pt
+%      }
+%   }{% \end{breakablealgorithm}
+%      \kern2pt\hrule\relax% \@fs@post for \@fs@ruled
+%    \end{center}
+%   }
+% \makeatother
+
+\newlength{\postalgorithmskip}
+\setlength{\postalgorithmskip}{0.8\baselineskip} % 自行调成你喜欢的值
+
+\makeatletter
+\newenvironment{breakablealgorithm}{%
+  \par\noindent
+  \refstepcounter{algocf}% 使用 algorithm2e 的计数器
+  \setcounter{AlgoLine}{0}% ← 重置行号，让每个算法从 1 开始
+  \hrule height .8pt \kern2pt
+  \renewcommand{\caption}[2][\relax]{%
+    {\raggedright\textbf{\algorithmcfname~\thealgocf} ##2\par}%
+    % 写入算法目录（LoA）。某些发行版用 algocf，若不显示可改成 algorithm 试试
+    \ifx\relax##1\relax
+      \addcontentsline{loa}{algocf}{\protect\numberline{\thealgocf}##2}%
+    \else
+      \addcontentsline{loa}{algocf}{\protect\numberline{\thealgocf}##1}%
+    \fi
+    \kern2pt\hrule\kern2pt
+  }%
+}{%
+  \kern2pt\hrule\par
+  \addvspace{\postalgorithmskip}
+}
+\makeatother
 
 \graphicspath{{figures/}}
 
@@ -105,11 +175,15 @@
 \frontmatter
 \input{front/cover} % 封面
 \makecover
-\input{front/denotation}%物理量名称表,符合规范为主，有要求添加
+% % \input{front/denotation}%物理量名称表,符合规范为主，有要求添加
 \tableofcontents %目录
 \mainmatter
-\include{body/regu}
-\include{body/introduction}
+% \include{body/regu}
+% \include{body/introduction}
+\include{body/1-preamble}
+\include{body/2-preliminary}
+\include{body/3-sma}
+\include{body/4-lrs}
 \backmatter
 \include{back/conclusion}   % 结论
 \bibliographystyle{gbt7714-numerical}
@@ -121,35 +195,25 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % 本科书序（哈尔滨、深圳校区）
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\bibliography{reference} % 参考文献
-\authorization %授权
-% \authorization[scan.pdf] %添加扫描页的命令，与上互斥
-\include{back/acknowledgements} %致谢
-\begin{appendix}%附录
-\input{back/appendix01}%本科生翻译论文
-\end{appendix}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% 本科书序（威海校区）
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \bibliography{reference} % 参考文献
 % \authorization %授权
 % % \authorization[scan.pdf] %添加扫描页的命令，与上互斥
-% \bibliography{reference} % 参考文献
 % \include{back/acknowledgements} %致谢
 % \begin{appendix}%附录
-% \input{back/appendix01}%本科生翻译论文
+% \input{back/appendix}%本科生翻译论文
 % \end{appendix}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % 硕博书序
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \bibliography{reference} % 参考文献
-% \begin{appendix}%附录
-% \input{back/appA.tex}
-% \end{appendix}
-% \include{back/publications}    % 所发文章
+\bibliography{reference} % 参考文献
+\begin{appendix}%附录
+\input{back/appendix}%本科生翻译论文
+\end{appendix}
+\include{back/publications}    % 所发文章
 % \include{back/ceindex}    % 索引, 根据自己的情况添加或者不添加，选择自动添加或者手工添加。
-% \authorization %授权
+\authorization %授权
 % %\authorization[scan.pdf] %添加扫描页的命令，与上互斥
-% \include{back/acknowledgements} %致谢
+\include{back/acknowledgements} %致谢
 % \include{back/resume}          % 博士学位论文有个人简介
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % 博后书序

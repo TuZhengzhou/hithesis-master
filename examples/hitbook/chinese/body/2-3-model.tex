@@ -1,0 +1,35 @@
+在分析基于哈希与群运算的密码方案时，常采用理想化模型以便形式化证明安全性。
+其中，\text{随机预言机模型(Random Oracle Model, ROM)} 与 
+\text{代数群模型(Algebraic Group Model, AGM)} 是两种常用的理想化模型。
+
+\begin{definition}[随机预言机模型]
+设随机预言机为 
+\(\mathsf{H}: \{0,1\}^* \rightarrow \{0,1\}^k\)。
+对任意输入 \(x \in \{0,1\}^*\)，
+若 \(x\) 首次被查询，则返回一条均匀随机的 \(k\)-比特字符串并记录；
+若 \(x\) 已被查询过，则返回相同的输出：
+\[
+\mathsf{H}(x) =
+\begin{cases}
+r \xleftarrow{\$} \{0,1\}^k, & \text{if } x \text{ not queried before;}\\
+\text{recorded value}, & \text{otherwise.}
+\end{cases}
+\]
+\end{definition}
+
+随机预言机模型将哈希函数视作真正的随机函数，允许在证明中通过“编程预言机”嵌入难题实例，广泛用于签名、承诺及零知识证明等安全性分析。
+
+
+\begin{definition}[代数群模型]
+在 AGM 中，敌手 \(\mathcal{A}\) 被限制为\text{代数敌手}，
+即其输出的任意群元素都必须能表示为先前见过元素的代数组合。
+形式化地，若 \(\mathcal{A}\) 输出 \(y \in \mathbb{G}_1\)，
+则必须同时给出系数向量 \((a_1,\dots,a_\ell)\)，
+使得
+\[
+y = \prod_{i=1}^{\ell} x_i^{a_i},
+\]
+其中 \(x_1,\dots,x_\ell\) 为 \(\mathcal{A}\) 已知的群元素。
+\end{definition}
+
+代数群模型使得证明者能够追踪敌手输出的线性依赖关系，从而将安全性归约到离散对数类假设。

@@ -1,0 +1,128 @@
+本节将简要回顾非交互式承诺方案(Non-interactive Commitment Schemes)的基本概念，并介绍几种常见的构造，包括 Pedersen 承诺、Pedersen 向量承诺以及 KZG 多项式承诺方案。这些承诺机制在现代密码学中被广泛应用于零知识证明(ZKP)、可验证计算以及区块链等领域。
+
+\subsection{非交互式承诺方案的定义}
+
+\begin{definition}
+    承诺方案(Commitment Scheme)\(\mathsf{Com}\) 由一组算法构成:
+    \[
+        \mathsf{Com} = (\mathsf{Setup}, \mathsf{CM}, \mathsf{VerC}),
+    \]
+    其中:
+    \begin{itemize}
+        \item \textbf{参数生成:} \(\mathsf{Setup}(1^\lambda) \to \mathsf{ck}\):给定安全参数 \(\lambda\)，输出承诺密钥 \(\mathsf{ck}\)；
+        \item \textbf{承诺算法:} \(\mathsf{CM}(\mathsf{ck}, z) \to (C, o)\):对消息 \(z\) 进行承诺，输出承诺值 \(C\) 与打开信息 \(o\)；
+        \item \textbf{验证算法:} \(\mathsf{VerC}(\mathsf{ck}, C, z, o) \to b\):给定承诺密钥 \(\mathsf{ck}\)、承诺值 \(C\)、消息 \(z\) 及打开信息 \(o\)，验证是否为合法承诺，若合法则输出 \(b=1\)，否则输出 \(b=0\)。
+    \end{itemize}
+\end{definition}
+
+一个承诺方案需要同时满足隐藏性(Hiding)和绑定性(Binding):
+
+\begin{itemize}
+    \item \textbf{隐藏性}:给定承诺值 \(C\)，攻击者无法确定被承诺的消息 \(z\)。  
+    \item \textbf{绑定性}:一个承诺值 \(C\) 只能被打开为唯一的消息 \(z\)。
+\end{itemize}
+
+若一个承诺方案面对无限算力的攻击者仍能保证隐藏性，则称其为\text{完美隐藏}(Perfect Hiding)。同样，若其在任何情况下都不可能出现两个不同的打开结果，则称为\text{完美绑定}(Perfect Binding)。一个承诺方案不可能同时具有完美隐藏和完美绑定的性质。
+
+\subsection{Pedersen 类承诺方案}
+\label{sec:pre:comm:pc_vc}
+Pedersen 承诺是一种完美隐藏与计算绑定的承诺方案，该方案通常基于群运算构造。假设存在一个循环群 \(\mathbb{G}\)，其阶为素数 \(p\)，并且离散对数问题在其中是困难的。
+
+\begin{itemize}
+    \item \(\mathsf{Setup}(1^{\lambda})\):选择生成元 \(g, h \in \mathbb{G}\)，输出承诺密钥 \(\mathsf{ck} = (g, h)\)。
+    \item \(\mathsf{CM}(\mathsf{ck}, z)\):随机选取 \(o \sample \mathbb{Z}_p\)，计算承诺值\(C := g^z h^o\)。输出 \((C, o)\)。
+    \item \(\mathsf{VerC}(\mathsf{ck}, C, z, o)\):若 \(C = g^z h^o\) 则输出 \(1\)，否则输出 \(0\)。
+\end{itemize}
+
+由于随机性 \(o\) 的存在，Pedersen 承诺对消息 \(z\) 实现了完美隐藏性；而在离散对数困难假设下，攻击者无法找到不同的 \((z', o')\) 使得 \(g^z h^o = g^{z'} h^{o'}\)，从而保证了计算绑定性。
+
+Pedersen 向量承诺方案是对普通 Pedersen 承诺的扩展，用于同时承诺一个向量 \(\boldsymbol{w} \in \mathbb{Z}_p^n\)。该方案具有完美隐藏性与计算绑定性，在零知识证明与可验证计算中广泛应用。
+
+\begin{itemize}
+    \item \(\mathsf{PVC.Setup}(1^{\lambda}, n)\):输出生成向量 \(\boldsymbol{h} \sample \mathbb{G}_p^{n+1}\)；
+    \item \(\mathsf{PVC.CM}(\boldsymbol{h}, \boldsymbol{w})\):随机选择 \(o \sample \mathbb{Z}_p\)，计算
+    \[
+        C := \langle (o, \boldsymbol{w}), \boldsymbol{h} \rangle = h_0^o \cdot h_1^{w_1} \cdots h_n^{w_n},
+    \]
+    输出 \((C, o)\)；
+    \item \(\mathsf{PVC.VerC}(\boldsymbol{h}, C, \boldsymbol{w}, o)\):若 \(C = \langle (o, \boldsymbol{w}), \boldsymbol{h} \rangle\) 则输出 \(1\)，否则输出 \(0\)。
+\end{itemize}
+
+当 \(n = 1\) 时，Pedersen 向量承诺退化为普通的 Pedersen 承诺。
+
+本文第三章的集合成员关系零知识证明协议基于文献[\citenum{libert2010concise}]中提出的向量承诺方案构造。文献[\citenum{libert2010concise}]中使用 type-3 双线性群系统\(\mathcal{G} := (p, \GF, \GS, \GT, e)\) ，其中 \( e: \GF \times \GS \to \GT \)，公共参考字符串定义为
+\[
+\mathsf{pp} = \{ (g_i := g^{\beta^i})_{i \in [0, 2n] \setminus \{n+1\}}, (\bar{g}_i := \bar{g}^{\beta^i})_{i \in [0,n]} \}.
+\]
+文献[\citenum{libert2010concise}]中，向量 \(\boldsymbol{v} \in \mathbb{Z}_p^n\) 的承诺为\(\GF\)群中的Pedersen 向量承诺，具体来说，首先随机取样 \(r \sample \mathbb{Z}_p\)，然后计算\(C = g^r \cdot \prod_{j=1}^n g_j^{v_j} = g^{r + \sum_{j=1}^n v_j \cdot \beta^j}\)。当需要打开 \(\boldsymbol{v}\) 的某个分量 \(i \in [n]\) 时，承诺者给出如下证明：
+\[
+\pi_i = g_{n+1-i}^r \cdot \prod_{j=1, j \neq i}^n g_{n+1-i+j}^{v_j} = \left( \frac{C}{g^{v_i \cdot \beta^i}} \right)^{\beta^{n+1-i}},
+\]
+验证者通过检验以下等式来验证其正确性：
+\[
+e(C, \bar{g}_{n+1-i}) = e(\pi_i, \bar{g}) \cdot e(g_n, \bar{g}_1)^{v_i}.
+\]
+
+值得注意的是，该承诺方案还支持对已承诺向量 \(\boldsymbol{v} \in \mathbb{Z}_p^n\) 的内积关系进行证明，即
+\(\langle \boldsymbol{v}, \boldsymbol{t} \rangle = x\)，其中 \(\boldsymbol{t} = (t_1, \dots, t_n) \in \mathbb{Z}_p^n\)、\(x \in \mathbb{Z}_p\) 为公开值~\cite{gorbunov2020pointproofs}。  
+具体做法是：将上述验证等式分别取 \(t_i\) 次幂后再对所有 \(i \in [n]\) 取乘积，可得：
+\begin{equation}
+    e\left(C, \prod_{i=1}^n \bar{g}_{n+1-i}^{t_i}\right)
+    = e\left(\prod_{i=1}^n \pi_i^{t_i}, \bar{g}\right)
+    \cdot e\left(g_n, \bar{g}_1\right)^{\sum_{i=1}^n v_i \cdot t_i}.
+    \label{eq:introduction:aggregate_open}
+\end{equation}
+
+该机制允许聚合多个向量分量的打开操作：只需将 \(i\) 的取值范围设为需要打开的位置，并将 \(t_i\) 设置为由承诺 \(C\) 经哈希（建模为随机预言机）得到的随机值~\cite{gorbunov2020pointproofs}。
+
+\subsection{KZG 多项式承诺方案}
+
+KZG 多项式承诺方案由 Kate、Zaverucha 和 Goldberg 提出~\cite{kate2010constant}，是一种高效的多项式承诺方案，具有常数大小的承诺与证明。与一般承诺方案不同，多项式承诺方案额外包含两个算法: 打开算法\(\mathsf{Open}\) 与打开验证算法\(\mathsf{VerOpen}\)。\(\mathsf{Open}\) 算法生成一个证明，证明某个承诺多项式在给定点 \(z\) 处的取值确为 \(y = f(z)\)，而无需泄露整个多项式；\(\mathsf{VerOpen}\) 算法由验证者执行，用于检查该点值证明的正确性。算法描述如下:
+
+\begin{itemize}
+    \item \(\mathsf{KZG.Setup}(1^\lambda, n)\): 给定安全参数 \(\lambda\) 与多项式的最大次数上界 \(n\)，选择随机 \(\beta \sample \mathbb{Z}_p\)，输出:
+    \[
+        \mathsf{ck} = \{ g_i := g^{\beta^i} \}_{i=0}^{n-1}, \quad
+        \mathsf{vk} = \bar{g}^\beta.
+    \]
+    其中 \(\mathsf{ck}\) 为承诺密钥，\(\mathsf{vk}\) 为验证密钥。
+    
+    \item \(\mathsf{KZG.CM}(\mathcal{G}, \mathsf{ck}, f)\): 对于多项式 \( f(X) = \sum_{i=0}^{n-1} a_i X^i \)，计算并输出承诺\(C := \prod_{i=0}^{n-1} g_i^{a_i}\)。
+    
+    \item \(\mathsf{KZG.Open}(\mathcal{G}, \mathsf{ck}, f, z)\): 为打开点 \((z, y)\)，其中 \(y = f(z)\)，根据多项式余数定理:
+    \[
+        f(z) = y \iff \exists q(X): f(X) - y = q(X)(X - z).
+    \]
+    证明者计算商多项式 \(q(X) = \sum_{i=0}^{n-1} b_i X^i\) 并生成其承诺 \(Q := \prod_{i=0}^{n-1} g_i^{b_i}\)，最终输出\(y, Q\)。
+    
+    \item \(\mathsf{KZG.VerOpen}(\mathcal{G}, \mathsf{vk}, C, Q, z, y)\): 验证者利用验证密钥检查以下等式是否成立:
+    \begin{equation}
+        e(C \cdot g^{-y}, \bar{g}) = e(Q, \mathsf{vk} \cdot \bar{g}^{-z}).
+        \label{eq:pre:comm:kzg-ver-open}
+    \end{equation}
+    若成立则接受，否则拒绝。
+\end{itemize}
+
+KZG 承诺方案的核心思想是将多项式映射为群元素，利用群与配对的同态性在不公开系数的情况下验证点值关系。式~\eqref{eq:pre:comm:kzg-ver-open} 成立当且仅当多项式\(h(X) = f(X) - y - q(X)(X - z)\)在秘密参数 \(\beta\) 处的取值为 \(0\)。因此，若证明者试图作弊（即 \(h(X)\) 为非零多项式），则要求随机选取的 \(\beta\) 恰为 \(h\) 的根。由以下引理可知该事件发生概率可忽略：
+
+\begin{lemma}[Schwartz--Zippel~\cite{schwartz1980fast,zippel1979probabilistic,demillo1978probabilistic}]
+\label{lemma:schwartz-zippel}
+设 \(F\) 为整环，令 \(f \in F[x_1,\dots,x_n]\) 为非零多项式，总次数为 \(\deg(f)=d\ge0\)。
+若从有限集合 \(S \subseteq F\) 中独立均匀选取
+\((r_1,\dots,r_n)\in S^n\)，
+则有
+\[
+\Pr[f(r_1,\dots,r_n)=0] \le \frac{d}{|S|}.
+\]
+\end{lemma}
+
+% 整环是抽象代数中的一个基本概念，它是一个无零因子的交换环。整环的定义要求环中乘法单位元1不等于加法单位元0，以除去平凡的环。整环是整数环的抽象化，它很好地继承了整数环的整除性质，使得能够更好地研究整除理论。整环也可以定义为理想是素理想的交换环，或交换的无零因子环。 
+% Wikipedia
+
+% 整环的性质包括：
+% 乘法适合交换律
+% 有单位元
+% 乘法没有零因子
+% 整环跟域就差一个乘法逆元的性质
+
+由引理~\ref{lemma:schwartz-zippel} 可知，若 \(h(X)\) 为非零多项式，则其在随机 \(\beta \sample \mathbb{Z}_p\) 处取零的概率至多为 \(1/p\)。在常用密码学曲线中，底层有限域素数模数 \(p\) 往往在 \(\approx 2^{254}\) 到 \(\approx 2^{521}\) 的量级~\cite{chen2019recommendations,sp2023recommendations}，因此该概率可忽略不计。KZG 方案的绑定性由此建立，而其隐藏性可通过在系数中加入盲因子实现。

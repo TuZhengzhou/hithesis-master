@@ -1,0 +1,97 @@
+% 优势：明确 “双线性群” 是 “椭圆曲线密码学” 框架下的具体工具，直接点明两者的应用与支撑关系，符合密码学论文的表述习惯。
+% 适用场景：若你的研究中，双线性群的实例化(如基于 BN 曲线、BLS12-381 曲线)是后续方案的核心基础，此名称最精准。
+椭圆曲线密码学(Elliptic Curve Cryptography，ECC)是一种基于有限域上椭圆曲线数学性质的公钥密码体系，核心是利用椭圆曲线上点的特殊运算规则实现各种密码学功能。与 RSA 等传统公钥密码体系相比，ECC 以更短的密钥长度提供同等安全性(例如 256 位 ECC 密钥安全性相当于 3072 位 RSA 密钥)，因此在存储需求和带宽消耗上更具优势。ECC中的椭圆曲线是定义在有限域(如素数域 \(\mathbb{F}_p\))上的离散点集，常用椭圆曲线的仿射形式如式(\ref{ecc-curve-common})。
+\begin{equation}
+    \{ (x,y)\in \mathbb{F}_p |  y^2 = x^3 + ax + b \text{ mod } p, 4a^3 + 27b \ne 0 \}
+\label{ecc-curve-common}
+\end{equation}
+
+定义在有限域 $\mathbb{F}_p$ 上的椭圆曲线 $E(\mathbb{F}_p)$ 连同无穷远点 $\mathcal{O}$ 构成一个阿贝尔群，其加法运算定义如下：
+
+\begin{itemize}
+\item 当 $P, Q \in E(\mathbb{F}_p)$ 且 $P \neq Q$ 时，过 $P$ 与 $Q$ 作直线，该直线与曲线第三次相交于点 $R'$，再关于 $x$ 轴对称得到\(R = P + Q.\)
+\item 当 $P = Q$ 时，取曲线在 $P$ 处的切线与曲线相交于另一点 $R'$，同样对称得到\(R = 2P.\)
+\end{itemize}
+
+椭圆曲线上的所有点构成有限阿贝尔群，群阶记为 $n_E = |E(\mathbb{F}_p)|$。选取一个生成元 $G \in E(\mathbb{F}_p)$，其生成的循环子群为
+\(
+    \langle G \rangle = \{ \mathcal{O}, G, 2G, \dots, (n-1)G \}
+\)
+，其中 $n$ 为 $G$ 的阶，满足 $nG = \mathcal{O}$。
+
+在此基础上定义标量乘法：
+\[
+Q = kG = \underbrace{G + G + \cdots + G}_{k\text{次}},
+\]
+该运算构成椭圆曲线密码体制(如 ECDH、ECDSA 等)的核心。
+
+在群论与密码学文献中，循环群的标量乘法通常有两种等价的表示方式：
+\[
+Q = xG \quad \text{与} \quad y = g^x.
+\]
+前者采用椭圆曲线的“加法群”符号，表示对生成元 \( G \) 进行 \( x \) 次加法；后者采用“乘法群”符号，将生成元 \( g \) 反复乘 \( x \) 次。二者在代数意义上等价，均表示在阶为 \( p \) 的循环群中，通过标量 \( x \) 生成的群元素。在椭圆曲线场景下通常使用 \( Q = xG \)，而在后续指数形式的配对群介绍中，将更常使用 \( g^x \) 的写法。
+
+\subsection{配对友好椭圆曲线与双线性映射}
+
+双线性配对(Bilinear Pairing)是一种从两个源群到一个目标群的映射。一个典型的双线性配对群系统可表示为
+\[
+(p, \mathbb{G}_1, \mathbb{G}_2, \mathbb{G}_T, g, \bar{g}, e),
+\]
+其中：
+$\mathbb{G}_1$ 与 $\mathbb{G}_2$ 分别为两个循环源群，$\mathbb{G}_T$ 为目标群，$p$ 为群阶，
+$g \in \mathbb{G}_1$、$\bar{g} \in \mathbb{G}_2$ 为各自群的生成元，
+$e: \mathbb{G}_1 \times \mathbb{G}_2 \rightarrow \mathbb{G}_T$ 为双线性配对映射。该映射满足以下的双线性、非退化和可计算性质：
+
+\begin{itemize}
+    \item \textbf{双线性性}：对任意 $a,b \in \mathbb{Z}_p$ 及 $g \in \mathbb{G}_1, \bar{g} \in \mathbb{G}_2$，有\(e(g^a, \bar{g}^b) = e(g, \bar{g})^{ab}\)，即映射在两个输入上均保持线性。
+    \item \textbf{非退化性}：存在 $g \in \mathbb{G}_1, \bar{g} \in \mathbb{G}_2$，使得\(e(g, \bar{g}) \neq 1_{\mathbb{G}_T}\)，即映射不会将所有输入映射为单位元。
+    \item \textbf{可计算性}：存在有效算法可计算任意 $g, \bar{g}$ 的 $e(g, \bar{g})$ 值。
+\end{itemize}
+
+在椭圆曲线密码学中，双线性配对通常定义在曲线的子群上。设 $\mathbb{G}_1, \mathbb{G}_2$ 为椭圆曲线上定义的循环子群，$\mathbb{G}_T$ 为有限域乘法群，则双线性配对
+\[
+e: \mathbb{G}_1 \times \mathbb{G}_2 \rightarrow \mathbb{G}_T
+\]
+在这些群上满足上述三个性质。
+
+\textbf{BN254 曲线}。BN254(Barreto–Naehrig 254-bit)曲线是目前应用最广泛的配对友好椭圆曲线之一，
+其定义如下：
+\begin{equation}
+E: \{ (x, y) \in \mathbb{F}_p \mid y^2 = x^3 + 3 \bmod p \}.
+\label{eq:bn254}
+\end{equation}
+BN254 属于 Barreto–Naehrig (BN) 曲线族，具有高效的双线性配对计算性能。
+其安全强度约为 100–110 bits，略低于 AES-128 的安全水平，
+但因其计算效率极高，被广泛应用于零知识证明(ZKP)、同态加密及区块链智能合约等场景。
+
+\subsection{离散对数计算安全假设}
+
+椭圆曲线及配对群密码体制的安全性建立在离散对数问题(Discrete Logarithm Problem, DLOG)的计算困难性之上。
+
+\begin{definition}[离散对数难题(DLOG)]
+设 $\mathbb{G}$ 是一个阶为 $p$ 的循环群，$g$ 是其生成元。
+给定 $(g, g^x)$，其中 $x \in \mathbb{Z}_p$，
+要求计算 $x$。若在多项式时间内求解该问题在计算上不可行，则称 $\mathbb{G}$ 满足离散对数困难性假设。
+\end{definition}
+
+为增强复杂性与适应多变量场景，DLOG 问题被扩展为 \(n\)-DLOG 形式。
+
+\begin{definition}[\(n\)-DLOG 假设]
+给定 $(g, g^{\beta}, g^{\beta^2}, \dots, g^{\beta^n})$，其中 $g$ 是循环群 $\mathbb{G}$ 的生成元、$\beta \sample \mathbb{Z}_p$，
+要求计算 $\beta$。若该问题在多项式时间内难以求解，则称 \(n\)-DLOG 假设成立。
+\end{definition}
+
+在双线性配对群中，\(n\)-DLOG 假设进一步推广为 \((m,n)\)-DLOG 假设，以刻画跨源群的离散对数困难性。
+
+\begin{definition}[\((m, n)\)-DLOG 假设]~\cite{libert2023vector}
+设 $\mathcal{G} := (p, \mathbb{G}_{1}, \mathbb{G}_{2}, \mathbb{G}_T, g, \bar{g}, e)$ 为双线性群，
+$g \in \mathbb{G}_1$、$\bar{g} \in \mathbb{G}_2$ 为随机生成元。
+给定
+\[
+(g, g^{\beta}, g^{\beta^2}, \dots, g^{\beta^m},\;
+ \bar{g}, \bar{g}^{\beta}, \bar{g}^{\beta^2}, \dots, \bar{g}^{\beta^n}),
+\]
+其中 $\beta \sample \mathbb{Z}_p$，要求计算 $\beta$。
+若不存在有效算法可在多项式时间内求解，则称 \((m,n)\)-DLOG 假设成立。
+\label{def:m-n-DLOG}
+\end{definition}

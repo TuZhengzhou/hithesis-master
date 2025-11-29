@@ -1,0 +1,84 @@
+本节描述一种技巧: 将验证者需要执行的多重指数运算外包给证明者，从而使验证者只需执行常数次的高代价运算(如群幂与配对)。这一点可以利用公共参数 \(\mathsf{pp}\) 与 KZG 多项式承诺~\cite{kate2010constant} 具有相似结构的事实，并借助 KZG 方案的常数验证时间来实现。将验证等式~(\ref{eq:final_check}) 重写为:
+
+\begin{equation}
+\begin{aligned}
+    e(\pi, \bar{g}) = 
+    & \; e\!\left(C_s^{\delta_b} \cdot \underbrace{\prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b}) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i}} }_{\triangleq C_h}, \bar{C}_b \right) \cdot e (g_n^{\delta_o}, \bar{g}_1)^{-1} \\
+    & \; \cdot \; e \!\left( C, \underbrace{ \bar{g}_n^{\delta_{\phi}} \cdot \bar{g}_{n-1}^{- \delta_{d2}} \cdot \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i} }_{\triangleq \bar{C}_u}  \right)^{-1} 
+    \cdot e \!\left( C_s, \underbrace{\prod_{i=1}^{n} \bar{g}_i^{\delta_{eq} \cdot t_i} }_{\triangleq \bar{C}_t} \right)^{-1}.
+\end{aligned}
+\end{equation}
+
+注意到，
+\[
+(C_h, \bar{C}_u, \bar{C}_t) = (g^{P_h(\beta)}, \bar{g}^{P_u(\beta)}, \bar{g}^{P_t(\beta)})
+\]
+可以视为如下多项式的确定性 KZG 承诺:
+
+\begin{equation}
+\label{eq:sma-opt:real-poly-def}
+\begin{aligned}
+    & P_h[X] = \sum_{i=1}^{n} \bigl(\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b}) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i}\bigr) \cdot X^{n+1-i}, \\
+    & P_u[X] = \delta_{\phi} \cdot X^n - \delta_{d2} \cdot X^{n-1} + \sum_{i=2}^{n} (- \delta_{d1} \cdot u_i) \cdot X^{n+1-i}, \\
+    & P_t[X] = (\delta_{eq} \cdot t_i) \cdot X^n.
+\end{aligned}
+\end{equation}
+
+注意到，这些多项式的系数均不包含任何秘密量，验证者是可以独立计算它们的。
+
+上述外包思路是:让证明者来计算 \((C_h, \bar{C}_u, \bar{C}_t)\)，并说服验证者这三个量确实是由上面给定的多项式按 KZG 方式正确计算得到的。具体而言，证明者需要把 \((C_h, \bar{C}_u, \bar{C}_t)\) 一并放入最终证明中，这样验证者在验证时只需各执行一次 \(\mathbb{G}_{1}\) 和 \(\mathbb{G}_2\) 中的群幂。为了保证 \((C_h, \bar{C}_u, \bar{C}_t)\) 是上述多项式的真实 KZG 承诺，证明者可以在一个随机点 \(z\) 上打开它们；该点 \(z\) 由 \((C_h, \bar{C}_u, \bar{C}_t)\) 以及
+\[
+\Delta := (\Phi, \boldsymbol{s}, \boldsymbol{t}, \{ u_i \}_{i \in [2, n]}, C, \bar{C}_b, C_s)
+\]
+哈希得到，即由其他承诺和证明组件共同确定。证明者的处理过程如下:
+
+\vspace{0.6em}
+\noindent
+\textbf{证明者侧:}
+\begin{itemize}
+    \item 计算多项式 \(P_h[X], P_u[X], P_t[X]\)；
+    \item 计算 \((C_h, \bar{C}_u, \bar{C}_t ) = (g^{P_h(\beta)}, \bar{g}^{P_u(\beta)}, \bar{g}^{P_t(\beta)})\)；
+    \item 取样 \(z \sample H(\Delta, C_h, \bar{C}_u, \bar{C}_t) \in \mathbb{Z}_p\)；
+    \item 计算点值 \((p_h, p_u, p_t) = (P_h[z], P_u[z], P_t[z])\)；
+    \item 计算商多项式
+    \[
+    (Q_h[X], Q_u[X], Q_t[X]) := \left(\frac{P_h[X]-p_h}{X-z}, \frac{P_u[X]-p_u}{X-z}, \frac{P_t[X]-p_t}{X-z}\right) ;
+    \]
+    \item 取样聚合系数 \((\delta_h, \delta_u, \delta_t) \sample H(\Delta, C_h, \bar{C}_u, \bar{C}_t, z)\)；
+    \item 计算
+    \[
+        \pi_{\mathsf{KZG}} = g^{\delta_h \cdot Q_h(\beta) + \delta_u \cdot Q_u(\beta) + \delta_t \cdot Q_t(\beta)} \in \mathbb{G}_{1};
+    \]
+    \item 输出 \((C_h, \bar{C}_u, \bar{C}_t, \pi_{\mathsf{KZG}})\)。
+\end{itemize}
+
+\vspace{0.6em}
+\noindent
+\textbf{验证者侧:}在接收到 \((C_h, \bar{C}_u, \bar{C}_t, \pi_{\mathsf{KZG}})\) 之后，验证者执行如下步骤:
+
+\begin{itemize}
+    \item 计算公开可得的多项式 \(P_h[X], P_u[X], P_t[X]\)；
+    \item 取样 \(z \sample H(\Delta, C_h, \bar{C}_u, \bar{C}_t)\)；
+    \item 计算点值 \((p_h, p_u, p_t) = (P_h[z], P_u[z], P_t[z])\)；
+    \item 取样 \((\delta_h, \delta_u, \delta_t) \sample H(\Delta, C_h, \bar{C}_u, \bar{C}_t, z)\)；
+    \item 检查下式是否成立:
+    \begin{equation}
+    \label{eq:sma-opt:check-pi-kzg}
+        e(C_h \cdot g^{-p_h}, \bar{g}^{\delta_h}) \cdot
+        e(g^{\delta_u}, \bar{C}_u \cdot \bar{g}^{-p_u}) \cdot
+        e(g^{\delta_t}, \bar{C}_t \cdot \bar{g}^{-p_t} ) = e(\pi_{\mathsf{KZG}}, \bar{g}_1 \cdot \bar{g}^{-z}).
+    \end{equation}
+\end{itemize}
+
+由于三个多项式 \(P_h[X], P_u[X], P_t[X]\) 都在同一个点 \(z\) 上被打开，可以利用随机标量 \((\delta_h, \delta_u, \delta_t)\) 将三个 KZG 开证明聚合成一个 \(\pi_{\mathsf{KZG}}\)。上述过程的正确性由 KZG 承诺的正确性保证；若证明者提交的承诺其实对应的是不同的多项式 \((Q_h[X], Q_u[X], Q_t[X]) \neq (P_h[X], P_u[X], P_t[X])\)，则由 Schwartz–Zippel 引理可知，其在随机点 \(z\) 上同时通过三者检验的概率是可忽略的。更详细的安全性分析见附录~\ref{sec:sma-opt-security-analysis}。
+
+\paragraph{效率分析} 
+此时，证明的形式变为
+\[
+\boldsymbol{\pi} := (\bar{C}_b, C_s, \pi, C_h, \bar{C}_u, \bar{C}_t, \pi_{\mathsf{KZG}}),
+\]
+即包含来自 \(\mathbb{G}_{1}\) 的 4 个元素与来自 \(\mathbb{G}_2\) 的 3 个元素。  
+
+证明者的计算量主要包括:在 \(\mathbb{G}_{1}\) 中的 \(4n\) 次指数运算(其中 \(n\) 次用于生成 \(C_h\)，\(n\) 次用于生成 \(\pi_{\mathsf{KZG}}\)，以及 \(2n\) 次用于原始聚合证明 \(\pi\))，以及在 \(\mathbb{G}_2\) 中的 \(2n\) 次指数运算(其中 \(n\) 次分别用于生成 \(\bar{C}_u\) 与 \(\bar{C}_t\))。  
+
+验证者的计算则下降为:在 \(\mathbb{G}_{1}\) 中的 5 次指数运算，在 \(\mathbb{G}_2\) 中的 4 次指数运算，9 次配对运算，以及在 \(\mathbb{Z}_p\) 中的 \(O(n)\) 次域运算，用于计算多项式 \(P_h[X], P_u[X], P_t[X]\) 的系数和在点 \(z\) 上的取值 \((p_h, p_u, p_t)\)。

@@ -1,0 +1,58 @@
+由于式（\ref{eq:sma-opt:real-poly-def}）中定义的真实多项式 \( (P_h[X], P_u[X], P_t[X]) \) 可公开计算，因此对 \( \bar{C}_h = \bar{g}^{P_h[X]} \)、\(\bar{C}_u = \bar{g}^{P_u[X]}\)、\(\bar{C}_t = g^{P_t[X]} \) 的外包计算过程无需考虑零知识性。可靠性分析与定理 \ref{theorem:sma-extractable} 的证明一致，另外需要考虑敌手 \(\adv\) 生成的证明中包含伪造的 \( \bar{C}_h, \bar{C}_u, C_t \) 的情形。
+
+令 \( (F_h[X], F_u[X], F_t[X]) \) 表示由承诺 \(\bar{C}_h, \bar{C}_u, C_t\) 的表示所恢复得到的多项式，使得 \(\bar{C}_h = \bar{g}^{F_h[X]}\)、\(\bar{C}_u = \bar{g}^{F_u[X]}\)、\(\bar{C}_t = g^{F_t[X]}\)。记事件 \(B\) 为：至少有一个承诺 \(\bar{C}_h, \bar{C}_u, C_t\) 是伪造的，即 \( (P_h[X], P_u[X], P_t[X]) \neq (F_h[X], F_u[X], F_t[X]) \)。并记事件 \(S\) 为下式（\ref{eq:sma-opt:tmp1}）成立：
+\begin{equation}
+\begin{aligned}
+\label{eq:sma-opt:tmp1}
+    \delta_h \cdot (F_h(z)-P_h(z)) &+ \delta_u \cdot (F_u(z)-P_u(z)) \\ &+  \delta_t \cdot (F_t(z)-P_t(z)) = 0
+\end{aligned}
+\end{equation}
+
+考虑 \(\bar{C}_h, \bar{C}_u, C_t\) 至少有一个是伪造的情形，即 \(\Pr[B] = 1\)。在此情形下，本证明将给出两条推导路线，对 \(\Pr[S \mid B]\) 得到不同的概率界，从而导出矛盾（在假设 \((2n, n)\)-DLOG 困难的前提下）。
+
+\textbf{路线 1}. 注意到验证等式（\ref{eq:sma-opt:check-pi-kzg}）意味着
+\begin{equation*}
+\begin{aligned}
+    \delta_h \cdot (F_h[\beta]-p_h) + \delta_u \cdot (F_u[\beta]-p_u) & + \delta_t \cdot (F_t[\beta]-p_t) \\
+    & - \pi(\beta)\cdot (\beta-z) = 0
+\end{aligned}
+\end{equation*}
+其中 \( \pi[X] \) 由 \(\pi_{\mathsf{KZG}} = g^{\pi[\beta]}\) 的表示定义。
+
+由此构造多项式 \(R'[X]\)：
+\begin{equation*}
+\label{eq:sma-opt:sec-analyse-R'[x]}
+\begin{aligned}
+    R'[X] =& \delta_h \cdot (F_h[X]-p_h) + \delta_u \cdot (F_u[X]-p_u) \\
+    &+ \delta_t \cdot (F_t[X]-p_t)- \pi(X)\cdot (X-z)
+\end{aligned}
+\end{equation*}
+
+可以断言 \(R'[X]\) 必为零多项式；否则，提取器 \( \mathcal{E} \) 能由该非零多项式恢复出 \(\beta \in \mathbb{Z}_p\)，从而破坏 \((2n, n)\)-DLOG 假设。由于 \( (p_h, p_u, p_t) = (P_h(z), P_u(z), P_t(z)) \)、\(\Pr[B]=1\) 且 \( R'[X] = 0 \) 导致 \(\Pr[S] = 1\)，因此有
+\[
+\Pr[S \mid B] = \frac{\Pr[S] - \Pr[\neg B] \cdot \Pr[S \mid \neg B]}{\Pr[B]} = 1.
+\]
+
+\textbf{路线 2}. 记事件 \( E \) 为多项式恒等式
+\[
+\delta_h \cdot P_h[X] + \delta_u \cdot P_u[X] + \delta_t \cdot P_t[X] \equiv \delta_h \cdot F_h[X] + \delta_u \cdot F_u[X] + \delta_t \cdot F_t[X]
+\]
+成立。由于 \((\delta_h, \delta_u, \delta_t) \sample H(\Delta, \bar{C}_h, \bar{C}_u, C_t, z)\) 是在 \( F_h[X], F_u[X], F_t[X] \) 固定且 \(\Pr[B]=1\) 的前提下选择的，故
+\begin{equation*}
+    \Pr[E] = \Pr[E \mid B] \le \frac{1}{p}.
+\end{equation*}
+
+另外，由于 \( z \sample H(\Delta, \bar{C}_h, \bar{C}_u, C_t) \) 亦是在 \( F_h[X], F_u[X], F_t[X] \) 确定之后选择的，因此有
+\[
+    \Pr[S \mid \neg E] \le \frac{n}{p}.
+\]
+
+结合以上结论，注意到 \(\Pr[S \mid E] = 1\)、\(\Pr[\neg E] \le 1\) 且 \(\Pr[B] = 1\)，于是
+\begin{equation}
+\begin{aligned}
+    \Pr[S\mid B] = \Pr[S] &= \Pr[E] \cdot \Pr[S \mid E] + \Pr[\neg E] \cdot \Pr[S \mid \neg E] \\
+           &\le \frac{1}{p} \cdot 1 + 1 \cdot \frac{n}{p} = \frac{n+1}{p}.
+\end{aligned}
+\end{equation}
+
+综上，在“至少一个承诺 \(\bar{C}_h, \bar{C}_u, C_t\) 被伪造”的前提下，分别得到 \(\Pr[S\mid B]=1\) 与 \(\Pr[S\mid B]\le (n+1)/p\) 两个相互矛盾的概率结论，故得出矛盾，从而完成证明。

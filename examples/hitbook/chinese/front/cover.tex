@@ -11,29 +11,32 @@
   % 秘级
   %=====
   statesecrets={公开},
-  natclassifiedindex={TM301.2},
-  intclassifiedindex={62-5},
+  natclassifiedindex={TP399},
+  intclassifiedindex={004},
   %
   %=========
   % 中文信息
   %=========
   ctitleone={局部多孔质气体静压},%本科生封面使用
   ctitletwo={轴承关键技术的研究},%本科生封面使用
-  ctitlecover={局部多孔质气体静压轴承关键技术的研究},%放在封面中使用，自由断行
-  ctitle={局部多孔质气体静压轴承关键技术的研究},%放在原创性声明中使用
+  ctitlecover={基于零知识证明的高效可链接环签名研究},%放在封面中使用，自由断行
+  ctitle={基于零知识证明的高效可链接环签名研究},%放在原创性声明中使用
   csubtitle={一条副标题}, %一般情况没有，可以注释掉
   cxueke={工学},
-  csubject={机械制造及其自动化},
-  caffil={机电工程学院},
-  cauthor={于冬梅},
-  csupervisor={某某某教授},
-  cassosupervisor={某某某教授}, % 副指导老师
-  ccosupervisor={某某某教授}, % 联合指导老师
+  csubject={计算机科学与技术},
+  caffil={哈尔滨工业大学(深圳)},
+  % cauthor={于冬梅},
+  % csupervisor={某某某教授},
+  cauthor={涂正洲},
+  csupervisor={蒋琳教授},
+  % cassosupervisor={某某某教授}, % 副指导老师
+  % ccosupervisor={某某某教授}, % 联合指导老师
   % 如果是第一封面的日期要手动设置，需要取消注释下一行，并将内容改为“规范”中要求的封面第一页最下方的日期
   % firstpagecdate={2022年6月},
   % 日期自动使用当前时间，若需指定按如下方式修改：
-  % cdate={超新星纪元},
-  cstudentid={9527},
+  cdate={2026年1月},
+  % cstudentid={9527},
+  cstudentid={23S051021},
   cstudenttype={学术学位论文}, %非全日制教育申请学位者
   cnumber={no9527}, %编号
   cpositionname={哈铁西站}, %博士后站名称
@@ -41,58 +44,76 @@
   csubmitdate={20XX年X月}, %出站日期
   cstartdate={3050年9月10日}, %到站日期
   cenddate={3090年10月10日}, %出站日期
-  %（同等学力人员）、（工程硕士）、（工商管理硕士）、
-  %（高级管理人员工商管理硕士）、（公共管理硕士）、（中职教师）、（高校教师）等
+  %(同等学力人员)、(工程硕士)、(工商管理硕士)、
+  %(高级管理人员工商管理硕士)、(公共管理硕士)、(中职教师)、(高校教师)等
   %
   %
   %=========
   % 英文信息
   %=========
-  etitle={Research on key technologies of partial porous externally pressurized gas bearing},
-  esubtitle={This is the sub title},
+  etitle={Research on Efficient Linkable Ring Signatures Based on Zero-Knowledge Proofs},
+  % esubtitle={This is the sub title},
   exueke={Engineering},
   esubject={Computer Science and Technology},
-  eaffil={\emultiline[t]{School of Mechatronics Engineering \\ Mechatronics Engineering}},
-  eauthor={Yu Dongmei},
-  esupervisor={Professor XXX},
-  eassosupervisor={XXX},
+  eaffil={\emultiline[t]{Harbin Institute of Technology, Shenzhen}},
+  eauthor={Zhengzhou Tu},
+  esupervisor={Prof. Zoe L. Jiang},
+  % eassosupervisor={XXX},
   % 日期自动生成，若需指定按如下方式修改：
-  edate={December, 2017},
+  edate={January, 2026},
   estudenttype={Master of Art},
   %
   % 关键词用“英文逗号”分割
-  ckeywords={\TeX, \LaTeX, CJK, 嗨！, thesis},
-  ekeywords={\TeX, \LaTeX, CJK, template, thesis},
+  ckeywords={匿名认证, 环签名, 零知识证明, 集合成员关系, 多项式承诺},
+  ekeywords={Anonymous Authentication, Ring Signature, Zero-Knowledge Proof, Set Membership, Polynomial Commitment},
 }
 
 \begin{cabstract}
 
-摘要的字数（以汉字计），硕士学位论文一般为500 $\sim$ 1000字，博士学位论文为1000 $\sim$ 2000字，
-均以能将规定内容阐述清楚为原则，文字要精练，段落衔接要流畅。摘要页不需写出论文题目。
-英文摘要与中文摘要的内容应完全一致，在语法、用词上应准确无误，语言简练通顺。
-留学生的英文版博士学位论文中应有不少于3000字的“详细中文摘要”。
+% 摘要的字数(以汉字计)，硕士学位论文一般为500 $\sim$ 1000字，博士学位论文为1000 $\sim$ 2000字，
+% 均以能将规定内容阐述清楚为原则，文字要精练，段落衔接要流畅。摘要页不需写出论文题目。
+% 英文摘要与中文摘要的内容应完全一致，在语法、用词上应准确无误，语言简练通顺。
+% 留学生的英文版博士学位论文中应有不少于3000字的“详细中文摘要”。
 
-  关键词是为了文献标引工作、用以表示全文主要内容信息的单词或术语。关键词不超过 5
-  个，每个关键词中间用分号分隔。（模板作者注：关键词分隔符不用考虑，模板会自动处
-  理。英文关键词同理。）
+%   关键词是为了文献标引工作、用以表示全文主要内容信息的单词或术语。关键词不超过 5
+%   个，每个关键词中间用分号分隔。(模板作者注：关键词分隔符不用考虑，模板会自动处
+%   理。英文关键词同理。)
+
+
+% 目前摘要第一段的写法是：环签名(Ring Signature)因无需可信设置且具备天然匿名性，是区块链等去中心化系统中的重要匿名认证工具。然而，随着应用规模扩张带来的链上存储受限、参与者高度流动带来的成员频繁加入/撤销以及全网节点逐一验证等现实约束，早期签名长度与验证复杂度随环规模线性增长的方案已难以满足高吞吐与低延迟需求。近年的累加器与零知识证明路径将签名长度降至亚线性甚至常数级，但常以牺牲验证开销或系统灵活性为代价；例如 DualDory(ESORICS’22)与 LLRing(ESORICS’24)虽实现对数级签名长度，却依赖\emph{静态环}以预计算验证信息，难以适应开放链中成员动态变更。此外，现实场景进一步要求在保持匿名性的同时具备\emph{可链接性}以抑制滥用。现有工作仍缺乏能够在\emph{临时环}设置下同时实现常数(或对数)级签名长度与低复杂度验证的可链接环签名方案。
+
+% 其主要思路是：列举了三个“现实约束”，早期方案“签名长度与验证复杂度随环规模线性增长”不满足需求。“近年”的方案在签名长度上改进显著，部分方案还实现对数验证复杂度，但依赖静态环设置。
+% 存在的问题是：早期方案与近年方案的衔接不太顺畅，近年方案描述很多但似乎没有抓住重点，且逻辑与主要思路有些差别。
+% 请尝试根据主要思路，修改摘要第一段
+
+% 需要解决的问题
+环签名(Ring Signature)因无需可信设置且具备天然匿名性，是区块链等去中心化系统中的重要匿名认证工具。随着应用规模扩张、链上存储受限、成员频繁加入/撤销以及全网节点逐一验证等现实约束，签名长度与验证复杂度随环规模线性增长的早期方案已难以支撑高吞吐与低延迟的系统目标。为缓解这一瓶颈，近年的累加器与零知识证明路径显著收敛了签名长度(至亚线性甚至常数)，并有工作将验证复杂度降至对数级，但其高效验证常依赖\text{静态环}设置，与开放链中的动态变更相冲突。与此同时，现实部署还要求在保持匿名性的同时具备\text{可链接性}以抑制滥用。在\text{临时环}设置下，兼顾签名紧凑(常数/对数)与验证高效的可链接环签名方案仍然缺失。
+
+% vesion 1
+% 解决问题的工具；用工具解决问题的步骤
+% 零知识证明作为一种证明某个陈述的真实性而不透露该陈述“为真”事实之外的任何额外信息的手段，被广泛应用于各类有匿名和隐私需求的场景。
+% 用零知识证明构建环签名时，可以将环签名分为数个步骤。其中，证明签名者的公钥确实属于给定的环公钥集合是唯一与环规模相关的步骤，是提升整个环签名签名长度和验证效率的重要关卡。其代价与环相关，是环签名在大环(特别是大型临时环)场景中性能开销的主导因素。为此，本章首先给出集合成员关系的形式化定义。其次，本章提出具有恒定通信复杂度的集合成员关系零知识证明协议 $\text{SMA}$，并对其安全性进行了分析和证明。随后，利用区块链上对证明生成和验证的不同效率要求(证明可以链下进行，效率要求低；验证必须链上进行，效率要求高)，使用一种基于 KZG 多项式承诺~\cite{kate2010constant} 的技术，将验证者的主要计算安全地外包给证明者，进一步优化了验证者的计算代价，使验证者仅需执行常数次的高代价运算(如指数运算与双线性配对)，即可完成验证。特别的，SMA无需集合的静态性。
+% 本章首先介绍了模块化可链接环签名总体框架，将环签名的构造拆分为四个待证明的陈述。为了兼容SMA组件，本文重新设计了环签名公钥结构与环结构；并设计了基于签名者私钥和签名上下文的链接机制。对于环签名的其他步骤，本文依据其核心逻辑固定、仅输入输出改变的特点，为其选择了合适的zkSNARKs组件。环签名的其他步骤的特点可以完美发挥zkSNARKs组件高效验证和恒定证明长度的特点，而且只需可信初始化一次。利用已有的组件，本文提出了LRS 框架下的四个核心算法，并对其安全性进行了证明。本文在环签名公私钥生成算法使用了对零知识证明更友好的密码学哈希函数和椭圆曲线来优化LRS的证明时间复杂度。
+% 在完成SMA和LRS 框架设计后，本文对其安全性分别进行了详细的证明，同时对方案中的关键算法与电路进行搭建，并对各环节的计算用时及空间占用情况进行了理论分析与实验验证。并于现有方案进行了对比，结果显示我们的可链接环签名方案在临时环设置下的验证具有显著优势；在静态环设置下，在中大型环大小区间(\(2^8~2^16\))仍具有最好的验证表现。
+
+% vesion 2
+% 针对上述需求缺口，以零知识证明为核心工具，本文提出临时环设置下的高效可链接环签名方案。首先，识别并形式化定义“集合成员关系”这一唯一与环规模强相关的瓶颈，并基于向量承诺给出具有常数通信复杂度的集合成员关系零知识证明协议 $\text{SMA}$。其次，结合“链下重、链上轻”的系统约束，设计基于 KZG 多项式承诺的验证外包机制，将验证者的主要计算安全地转移到证明者侧，使链上验证仅需常数次高代价运算(如指数与配对)。$\text{SMA}$ 不依赖集合静态性，天然适配成员频繁变更的临时环。随后，本文构建模块化的可链接环签名框架 $\text{LRS}$：对公钥与环结构进行重构以兼容SMA组件，引入由私钥与上下文派生的链接标签，并以 zkSNARK 组件证明其余与环规模无关的子陈述，从而在一次性可信初始化下实现签名紧凑、验证高效且可链接。最后，本文使用零知识证明更友好的密码学哈希函数和椭圆曲线对$\text{LRS}$进行实例化，提高了方案签名生成和验证的效率。
+% 在完成$\text{SMA}$和$\text{LRS}$设计后，本文在随机预言机模型和代数群模型下对其安全性分别进行了详细的证明，并对各环节的计算用时及空间占用情况进行了理论分析和实验验证。与最近的环签名方案相比，$\text{LRS}$在临时环设置下的验证具有显著优势。即使在静态环设置下，$\text{LRS}$在中大型环大小区间(\(2^{8}\)-\(2^{16}\))仍具有最好的验证表现。
+
+% vesion 3
+% 针对上述需求缺口，本文以零知识证明为核心工具，提出在临时环设置下的高效可链接环签名方案。首先，本文识别并形式化定义了环签名中唯一与环规模强相关的瓶颈——\text{集合成员关系}(签名者公钥属于环公钥集合)，并基于向量承诺构造了常数通信复杂度的集合成员关系零知识证明协议 \(\text{SMA}\)。其次，结合“链下重、链上轻”的系统约束，本文基于 KZG 多项式承诺设计验证外包机制，将主要计算安全地下沉至证明端，使链上验证仅需常数次高代价运算(如指数与配对)，显著降低全网验证成本。\(\text{SMA}\) 的高效验证不依赖集合静态性，天然适配成员频繁变更的临时环。在此基础上，本文构建模块化的可链接环签名框架 \(\text{LRS}\)：重构公钥与环结构以兼容 \(\text{SMA}\)，引入由私钥与上下文派生的链接标签，并以 \(\text{zkSNARKs}\) 组件承载其余与环规模无关的子陈述，从而在一次性可信初始化下同时实现签名紧凑(常数签名长度)、验证高效与可链接性。最后，本文选用对零知识证明更友好的密码学哈希函数与椭圆曲线对 \(\text{LRS}\) 进行实例化，进一步优化签名生成与验证效率。
+
+% 在完成 \(\text{SMA}\) 与 \(\text{LRS}\) 设计后，本文在随机预言机模型与代数群模型下给出严格的安全性证明，并对关键算法进行实现与实验评估。对比近期代表性方案，\(\text{LRS}\) 在临时环设置下显著降低链上验证开销；即便在静态环设置下，于中大型环规模(\(2^{8}\!\sim\!2^{16}\))区间亦保持领先的验证性能。
+
+% version4
+针对上述需求缺口，本文的研究工作分为两个紧密关联的部分。首先，针对环签名中签名者公钥对环公钥集合的集合成员关系证明这一与环规模相关的瓶颈开展零知识协议设计与优化：在形式化给出集合成员关系定义的基础上，构造具有常数通信复杂度的集合成员关系零知识证明协议 \text{SMA}，并在随机预言机模型下证明其完备性、零知识性与知识声性；进一步引入基于 KZG 多项式承诺的验证外包技术，将 \text{SMA} 中验证者的主要计算安全地下沉至证明端，使验证阶段仅需常数次幂运算与双线性配对，并实现基础协议与优化协议的原型，对其性能进行评估。其次，在上述 \text{SMA} 组件之上，本文给出可链接环签名的通用模块化构造：将签名算法拆分为私钥知识证明、集合成员证明、链接元素正确性与消息绑定等功能模块，定义相应组件及接口，形式化给出可链接环签名框架 \text{LRS} 的通用算法描述，并在代数群模型下证明其安全性；随后以 \text{SMA} 及现有 \text{zkSNARKs} 等具体组件对该框架进行实例化，得到与环大小无关的常数尺寸签名，且验证阶段仅需常数次配对与幂运算，并完成方案原型实现与实验评测。对比近期代表性方案，实例化的 \text{LRS} 在临时环设置下显著降低链上验证开销，即便在静态环设置下，于中大型环规模(\(2^{8}\!\sim\!2^{16}\))区间亦保持领先的验证性能。
+
+
 \end{cabstract}
 
 \begin{eabstract}
-   An abstract of a dissertation is a summary and extraction of research work
-   and contributions. Included in an abstract should be description of research
-   topic and research objective, brief introduction to methodology and research
-   process, and summarization of conclusion and contributions of the
-   research. An abstract should be characterized by independence and clarity and
-   carry identical information with the dissertation. It should be such that the
-   general idea and major contributions of the dissertation are conveyed without
-   reading the dissertation.
+  Ring signatures are an important anonymous authentication tool for decentralized systems such as blockchains because they require no trusted setup and provide built-in anonymity. As applications scale, practical constraints—including limited on-chain storage, frequent member join/leave events, and per-node verification—make early schemes with signature length and verification complexity linear in the ring size unable to meet high-throughput and low-latency goals. To ease this bottleneck, recent approaches based on accumulators and zero-knowledge (ZK) proofs reduce signature length to sublinear or even constant, and some achieve logarithmic verification; however, they typically assume a \text{static ring} to enable precomputation, which conflicts with dynamic membership in open chains. Real deployments also require \text{linkability} to curb abuse. This leaves a clear gap: in \text{dynamic-ring} settings, there is still no linkable ring signature that combines compact signatures (constant/logarithmic) with efficient verification.
 
-   An abstract should be concise and to the point. It is a misunderstanding to
-   make an abstract an outline of the dissertation and words ``the first
-   chapter'', ``the second chapter'' and the like should be avoided in the
-   abstract.
-
-   Key words are terms used in a dissertation for indexing, reflecting core
-   information of the dissertation. An abstract may contain a maximum of 5 key
-   words, with semi-colons used in between to separate one another.
+  To address the above gap, this work is divided into two closely related parts. First, we design and optimize zero-knowledge protocols for the set membership proof that the signer’s public key belongs to the ring public key set, which is the main bottleneck that still depends on the ring size in ring signatures. On top of a formal definition of the set membership relation, we construct a set-membership zero-knowledge proof protocol \text{SMA} with constant communication complexity, and prove its completeness, zero-knowledge, and knowledge soundness in the random oracle model. We then introduce a verification outsourcing technique based on KZG polynomial commitments, which safely moves most of the verifier’s work in \text{SMA} to the prover, so that the verifier in the online phase only needs a constant number of exponentiations and bilinear pairings. We implement prototypes of both the basic protocol and the optimized protocol, and evaluate their performance. Second, building on the \text{SMA} component, we give a generic modular construction of linkable ring signatures: we decompose the signing algorithm into functional modules for proving knowledge of the secret key, set membership, correctness of the linkability tag, and message binding, and define the required components and interfaces. We then formalize the generic algorithms of the linkable ring signature framework \text{LRS} and prove its security in the algebraic group model. After that, we instantiate the framework with \text{SMA} and existing \text{zkSNARKs} components, obtaining signatures of constant size independent of the ring size, where verification requires only a constant number of pairings and exponentiations. We implement a prototype of the full scheme and conduct experimental evaluation. Compared with recent representative schemes, the instantiated \text{LRS} significantly reduces on-chain verification costs in the ad-hoc ring setting, and still achieves leading verification performance for medium and large ring sizes (\(2^{8}\!\sim\!2^{16}\)) even in the static ring setting.
+  
 \end{eabstract}

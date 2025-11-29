@@ -1,0 +1,245 @@
+\textbf{正确性}。
+LRS 显然满足第~\ref{sec::lrs-def} 节中给出的正确性定义的第一点：任意诚实生成的签名都能通过验证。这可以从第~\ref{sec:lrs:framework} 节中对环签名框架的直观说明以及各底层构建块的正确性直接推出。对于正确性定义的第二点(即可链接性)，任意由同一私钥 \(\mathsf{sk}\) 且针对同一作用域字符串 \(\mathsf{sc}\) 诚实生成的两份签名 \((\sigma, \sigma')\)，\(\mathsf{Link}\) 算法总是输出 \(1\)，这是因为两份签名中的 \(\sigma.L\) 与 \(\sigma'.L\) 均由 \(\mathsf{sk}\) 与 \(\mathsf{sc}\) 通过确定性的哈希函数 \(\mathcal{H}_{L}\) 计算得到。
+
+\begin{theorem}\label{theorem:LRS-security}
+在随机预言机模型与代数群模型下，若底层的 \(\text{SMA}\)、\(\mathsf{cc}\Pi\) 均满足零知识与模拟可提取性，\(\mathsf{lk}\Pi\) 满足零知识与(一次性)模拟可提取性，且哈希函数 \(\mathcal{H}_{\phi}\) 与公开映射 \(\mathcal{M}\) 为单向且抗碰撞的，\( \mathcal{H}_{L} \) 被建模为随机预言机，则 LRS 框架满足作用域可链接性、匿名性与不可诬陷性。
+\end{theorem}
+
+本文通过下述引理来证明定理~\ref{theorem:LRS-security}。
+
+\begin{lemma}
+    在 ROM 与 AGM 中，LRS 框架满足作用域可链接性。
+\end{lemma}
+
+% \input{C-Appendix/C.1 LRS-linkable-submit}
+\begin{proof}
+    假设存在一个对手 \(\mathcal{A}\)，能够以非忽略的优势 \(\mathsf{Adv}_{\mathsf{link}}^\text{LRS}(\mathcal{A})\) 成功通过定义~\ref{definition::linkability} 中的可链接性游戏。本证明构造一个模拟器 \(\mathcal{S}\)，使其利用 \(\mathcal{A}\) 的成功来破坏映射 \(\mathcal{M}\) 的单向性和抗碰撞性。
+    
+    模拟器 \(\mathcal{S}\) 被给予两个挑战实例。第一个实例对应单向性挑战：\(\mathcal{S}\) 得到一个输出 \(m_o\)，目标是在不知道输入的情况下找到一个 \(x_o\)，使得 \(m_o = \mathcal{M}(x_o)\)。第二个实例对应目标抗碰撞性(target collision-resistance)挑战：\(\mathcal{S}\) 得到一个 \(x_c\)，目标是输出另一个不同于 \(x_c\) 的 \(x'_c\)，使得 \(\mathcal{M}(x_c) = m_c = \mathcal{M}(x'_c)\)。\(\mathcal{S}\) 的目标是在向 \(\mathcal{A}\) 提供与真实世界不可区分的签名系统的同时，成功计算出 \(x_o\) 或 \(x'_c\)。
+    
+    模拟器首先运行 \(\mathsf{pp} \gets \mathsf{LRS.Setup}(1^\lambda, 1^n)\)，并将公共参数 \(\mathsf{pp}\) 发送给对手 \(\mathcal{A}\)。哈希函数 \(\mathcal{H}_L\) 被建模为随机预言机。
+    
+    \textbf{预言机模拟}。
+    \begin{itemize}
+        \item[-] \(\mathsf{KGO}()\)：对手 \(\mathcal{A}\) 共调用 \(\mathsf{KGO}\) 至多 \(q_j\) 次。模拟器 \(\mathcal{S}\) 随机选择两个索引 \(q_c, q_o \in [1, \dots, q_j]\)。对于第 \(q_o\) 次查询，\(\mathcal{S}\) 将挑战输出设置为公钥：令 \(pk_o = m_o\)，并将其返回给 \(\mathcal{A}\)；对于第 \(q_c\) 次查询，\(\mathcal{S}\) 设置 \(pk_c = m_c, sk_c = x_c\)，并将 \(pk_c\) 返回给 \(\mathcal{A}\)。对于其余查询，\(\mathcal{S}\) 调用 \(\mathsf{LRS.KeyGen(pp)}\) 得到 \((\mathsf{sk}_i, \mathsf{pk}_i)\)，返回 \(\mathsf{pk}_i\)，并将 \((\mathsf{sk}_i, \mathsf{pk}_i)\) 记录到列表 \(\mathcal{L}\) 中。注意，在对手的视角下，\(pk_o\) 与 \(pk_c\) 与其余公钥不可区分。
+    
+        \item[-] \(\mathsf{CO}(\mathsf{pk}_i)\)：假设 \(\mathcal{A}\) 至多对某个公钥 \(\mathsf{pk}_i\) 发起 \(q_r\) 次(其中 \(q_r < q_j\))私钥查询。若 \(\mathsf{pk}_i = pk_o\)，则 \(\mathcal{S}\) 中止(abort)；若 \(\mathsf{pk}_i = pk_c\)，则 \(\mathcal{S}\) 返回 \(sk_c\)；否则，\(\mathcal{S}\) 从列表 \(\mathcal{L}\) 中找回对应的 \(\mathsf{sk}_i\) 并返回给 \(\mathcal{A}\)。
+    
+        \item[-] \(\mathsf{SO}(\mathsf{sc}_i, R, \mathsf{pk}_i, \mathsf{m})\)：当 \(\mathcal{A}\) 提交签名查询 \((\mathsf{sc}_i, R, pk_i, m)\)，其中 \(pk_i \in R\) 时，\(\mathcal{S}\) 执行下述过程：
+        \begin{itemize}
+            \item 若 \(pk_i \neq pk_o\)，\(\mathcal{S}\) 首先检查哈希表 \(\mathcal{T}\) 中是否已存在 \((\mathsf{sk}_i, \mathsf{sc}_i)\)。若存在，则直接取回对应的标签 \(L_i\)；否则，\(\mathcal{S}\) 随机从 \(\mathbb{Z}_p\) 中取样一个标签 \(L_i\)，并将 \((\{\mathsf{sk}_i, \mathsf{sc}_i\}, L_i, \mathsf{pk}_i)\) 记录进 \(\mathcal{T}\)。随后，\(\mathcal{S}\) 计算
+            \[
+                (C_1, r) \gets \mathsf{SMA.Com}(\mathsf{pp}_{\text{SMA}}, \phi_\ell),
+            \]
+            并生成集合成员关系证明
+            \[
+                \pi_{\text{SMA}} \gets \mathsf{SMA.Prove}(\mathsf{pp}_{\text{SMA}}, (R, C_1), (\phi_\ell, r); m).
+            \]
+            \item 若 \(pk_i = pk_o\)，则 \(\mathcal{S}\) 随机从 \(\mathbb{Z}_p\) 中取样一个标签 \(L_i\)，并将 \((\{-, \mathsf{sc}_i\}, L_i, pk_o)\) 存入哈希表 \(\mathcal{T}\)。此时 \(\mathcal{S}\) 随机从 \(\mathbb{G}_1\) 中取样一个承诺 \(C_1\)。给定 \(\text{SMA}.x = (R, m, C_1)\)，\(\mathcal{S}\) 调用底层 \(\text{SMA}\) 的模拟器生成模拟证明
+            \[
+                \pi_{\text{SMA}} \gets \mathsf{SMA.Sim}(\mathsf{pp}, \text{SMA}.x).
+            \]
+        \end{itemize}
+        接着，\(\mathcal{S}\) 令 \(\mathsf{cc}.x := (\mathsf{sc}_i, L_i)\)，并调用底层 \(\mathsf{cc}\Pi\) 的模拟器生成模拟证明
+        \[
+            (C', \pi_{\mathsf{cc}}, o') \gets \mathsf{cc}\Pi.\mathsf{Sim}(\mathsf{pp}, \mathsf{cc}.x, \tau).
+        \]
+        然后，\(\mathcal{S}\) 令 \(\mathsf{lk}.x := (C', (C_1))\)，并调用底层 \(\mathsf{lk}\) 方案的模拟器生成证明 \(\pi_{\mathsf{lk}}\)。  
+        最终，\(\mathcal{S}\) 返回签名
+        \[
+            \sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L_i)
+        \]
+        给对手 \(\mathcal{A}\)。
+    
+        \item[-] \(\mathcal{H}_{L}(\mathsf{sk}_i, \mathsf{sc}_i)\)：对于任意哈希查询 \((\mathsf{sk}_i, \mathsf{sc}_i)\)，\(\mathcal{S}\) 首先检查哈希表 \(\mathcal{T}\)，若存在则返回对应的标签值。若满足 \(\mathcal{M}(\mathsf{sk}_i) = pk_o\)，则 \(\mathcal{S}\) 检测到 \(\mathsf{sk}_i = x_o\)，从而可将 \(\mathsf{sk}_i\) 输出为单向性挑战的解，并从 \(\mathcal{T}\) 中取回 \(L_i\) 返回给 \(\mathcal{A}\)。若表中不存在该项，\(\mathcal{S}\) 随机取样 \(L_i \sample \mathbb{Z}_p\)，将 \((\{\mathsf{sk}_i, \mathsf{sc}_i\}, L_i, -)\) 写入表 \(\mathcal{T}\)，并返回 \(L_i\)。
+    \end{itemize}
+    
+    \textbf{挑战阶段}。
+    对手 \(\mathcal{A}\) 输出一组有效签名
+    \[
+    \{(\mathsf{sc}, \sigma_k, \mathsf{m}_k, R_k)\}_{k=1}^{q}.
+    \]
+    根据可链接性游戏的定义，至少有一条签名所使用的私钥未曾被查询到 \(\mathsf{CO}\)。记该私钥为 \(sk^*\)，对应的公钥为 \(pk^*\)。
+    
+    \textbf{分析}。  
+    由于 \(\mathsf{cc}\Pi\) 具有模拟可提取性，模拟器 \(\mathcal{S}\) 可以对 \(\mathcal{A}\) 输出的每条签名调用提取器，从而提取出对应的私钥集合 \(\{sk_i\}_{i=1}^n\)。这将导致下面两种情形之一：
+    
+    \medskip
+    \textbf{情形 1：} \(sk^*\) 恰好对应于挑战公钥 \(pk_o = m_o\)，且 \(sk^*\) 未被提交至 \(\mathsf{CO}\)。  
+    在该情形下，设 \(\mathcal{A}\) 的成功概率为 \(\Pr_{\mathcal{A}}^1\)。通过输出 \(\mathcal{A}\) 所用的 \(sk^*\)，\(\mathcal{S}\) 就能输出 \((sk^*, m_o)\) 作为单向性挑战的解，其成功概率为
+    \[
+    \frac{q_j - q_r}{q_j} \cdot \frac{\Pr_{\mathcal{A}}^1}{q_j - \delta + 1},
+    \]
+    其中 \(\delta\) 表示被查询到 \(\mathsf{CO}\) 或 \(\mathcal{H}_L\) 的不同私钥数目。该概率为非忽略的，从而与 \(\mathcal{M}\) 的单向性假设矛盾。
+    
+    \medskip
+    \textbf{情形 2：} \(sk^* \neq sk'\)，但存在某个已被查询的私钥 \(sk'\)，满足 \(\mathcal{M}(sk^*) = \mathcal{M}(sk')\)。  
+    在该情形下，对手 \(\mathcal{A}\) 找到了两个不同的私钥 \(sk^*\) 与 \(sk'\)，它们映射到同一公钥 \(pk^*\)。设此时 \(\mathcal{A}\) 的成功概率为 \(\Pr_{\mathcal{A}}^2\)。通过输出 \((sk^*, m_c)\)，模拟器 \(\mathcal{S}\) 即可构造出 \(\mathcal{M}\) 的一个碰撞，其成功概率为
+    \[
+    \frac{q_j - q_r}{q_j} \cdot \frac{\Pr_{\mathcal{A}}^2}{q_j},
+    \]
+    该概率同样是非忽略的，从而与 \(\mathcal{M}\) 的目标抗碰撞性假设矛盾。
+    
+    综上，若存在能够以非忽略优势赢得 LRS 可链接性游戏的对手，则可构造如上模拟器破坏 \(\mathcal{M}\) 的单向性或抗碰撞性，这与假设矛盾。
+    \end{proof}
+    
+
+\begin{lemma}
+    在 ROM 与 AGM 中，LRS 框架满足匿名性。
+\end{lemma}
+
+% \input{C-Appendix/C.2 LRS-anonymous}
+
+\begin{proof}
+    假设存在一个对手 \(\mathcal{A}\)，能够在定义~\ref{definition::anonymity} 所描述的匿名性游戏中获胜。为证明匿名性，本证明构造一个模拟器 \(S\)，与对手 \(\mathcal{A}\) 交互并模拟其所处的环境。
+    
+    模拟器 \(S\) 首先生成公共参数
+    \[
+    \mathsf{pp} \gets \mathsf{LRS.Setup}(1^\lambda, 1^n),
+    \]
+    并将 \(\mathsf{pp}\) 发送给对手 \(\mathcal{A}\)。哈希函数 \(\mathcal{H}_{L}\) 被建模为随机预言机。
+    
+    \textbf{预言机模拟}。
+    \begin{itemize}
+        \item[-] \(\mathsf{KGO}()\)：当 \(\mathcal{A}\) 查询密钥生成预言机 \(\mathsf{KGO}\) 时，\(S\) 运行 \(\mathsf{LRS.KeyGen}(\mathsf{pp})\) 得到 \((\mathsf{sk}_i, \mathsf{pk}_i)\)，将 \(\mathsf{pk}_i\) 返回给 \(\mathcal{A}\)，并将 \((\mathsf{pk}_i, \mathsf{sk}_i)\) 记录在列表 \(\mathcal{L}\) 中。
+        
+        \item[-] \(\mathsf{CO}(\mathsf{pk}_i)\)：若 \(\mathsf{pk}_i \in \mathcal{L}\)，则 \(S\) 返回其对应的私钥 \(\mathsf{sk}_i\)。
+    
+        \item[-] \(\mathsf{SO}(\mathsf{sc}_i, R, \mathsf{pk}_i, \mathsf{m})\)：  
+        模拟器 \(S\) 首先检查哈希表 \(\mathcal{T}\) 中是否已有关于 \((\mathsf{pk}_i, \mathsf{sc}_i)\) 的记录：若存在，则取回对应的标签 \(L_i\)；若不存在，则从 \(\mathbb{Z}_p\) 中随机取样一个标签 \(L_i\)，并将 \((\{-, \mathsf{sc}_i\}, L_i, \mathsf{pk}_i)\) 写入表 \(\mathcal{T}\)。随后，\(S\) 计算
+        \[
+        (C_1, r) \gets \mathsf{SMA.Com}(\mathsf{pp}_{\text{SMA}}, \phi_\ell),
+        \quad
+        \pi_{\text{SMA}} \gets \mathsf{SMA.Prove}(\mathsf{pp}_{\text{SMA}}, (R, C_1), (\phi_\ell, r); \mathsf{m}),
+        \]
+        并令 \(\mathsf{cc}.x := (\mathsf{sc}_i, L_i)\)。  
+        接着，\(S\) 调用底层 \(\mathsf{cc}\Pi\) 的模拟器生成模拟证明：
+        \[
+            \mathsf{cc}\Pi.PP\text{-}Gen(1^\lambda, \mathcal{G}, 1^n) \to (\mathsf{pp}, \tau), \quad
+            \mathsf{cc}\Pi.Sim(\mathsf{pp}, \mathsf{cc}.x, \tau) \to (C', \pi_{\mathsf{cc}}, o').
+        \]
+        然后，\(S\) 令 \(\mathsf{lk}.x := (C', (C_1))\)，并以同样方式调用底层 \(\mathsf{lk}\Pi\) 的模拟器生成 \(\pi_{\mathsf{lk}}\)。最后，\(S\) 返回
+        \[
+            \sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L_i)
+        \]
+        给对手 \(\mathcal{A}\)。
+    
+        \item[-] \(\mathcal{H}_{L}(\mathsf{sk}_i, \mathsf{sc}_i)\)：对于任意 \((\mathsf{sk}_i, \mathsf{sc}_i)\) 的查询，\(S\) 检查表 \(\mathcal{T}\) 中是否已经存在 \((\mathcal{M}(\mathsf{sk}_i), \mathsf{sc}_i)\) 的记录。若存在，则返回表中对应的标签值；否则，随机取样 \(L_i \sample \mathbb{Z}_p\)，将 \((\{-, \mathsf{sc}_i\}, L_i, pk_i)\) 写入表中，并返回 \(L_i\)。
+    \end{itemize}
+    
+    \textbf{挑战阶段}。
+    对手 \(\mathcal{A}\) 选取一个包含若干公钥的环
+    \[
+    R = \{\mathsf{pk}_i\}_{i \in [n]},
+    \]
+    一个事件(作用域)标识 \(\mathsf{sc}\)，一条消息 \(\mathsf{m}\)，以及两个索引 \(i_0, i_1\)，使得 \(\mathsf{pk}_{i_0}, \mathsf{pk}_{i_1} \in R\)，然后将
+    \((R, \mathsf{sc}, \mathsf{m}, i_0, i_1)\) 发送给模拟器 \(S\)。
+    
+    模拟器 \(S\) 从 \(\mathbb{G}_1\) 中随机取样一个承诺 \(C_1\)，并从 \(\{i_0, i_1\}\) 中随机选择一个比特位
+    \[
+    b \in \{i_0, i_1\}.
+    \]
+    给定 \(\text{SMA}.x = (R, \mathsf{m}, C_1)\)，\(S\) 调用底层 \(\text{SMA}\) 的模拟器生成模拟证明：
+    \[
+    \mathsf{SMA.PP\text{-}Gen}(1^\lambda, \mathcal{G}, 1^n) \to \mathsf{pp}, \quad
+    \mathsf{SMA.Sim}(\mathsf{pp}, \text{SMA}.x) \to \pi_{\text{SMA}}.
+    \]
+    随后，\(S\) 从 \(\mathbb{Z}_p\) 中随机取样标签 \(L\)，设置 \(\mathsf{cc}.x = (\mathsf{sc}, L)\)，并调用底层 \(\mathsf{cc}\Pi\) 的模拟器生成模拟证明 \((C', \pi_{\mathsf{cc}}, o')\)。再令 \(\mathsf{lk}.x := (C', (C_1))\)，调用底层 \(\mathsf{lk}\Pi\) 的模拟器生成 \(\pi_{\mathsf{lk}}\)。最终，\(S\) 返回
+    \[
+    \sigma := (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L)
+    \]
+    给对手 \(\mathcal{A}\)，随后 \(\mathcal{A}\) 输出猜测 \(b'\)。
+    
+    \textbf{分析}。  
+    由于底层承诺 \(\mathsf{SMA.Com}\) 是 Pedersen 承诺，其具有完美隐藏性，因此模拟器随机生成的承诺与真实签名者生成的承诺在分布上不可区分。又因为 \(\text{SMA}\) 满足零知识性，由模拟器生成的 \(\pi_{\text{SMA}}\) 与真实证明在分布上也是不可区分的。同理，基于底层 \(\mathsf{cc}\Pi\) 与 \(\mathsf{lk}\Pi\) 的零知识性，模拟得到的 \((C', \pi_{\mathsf{cc}})\) 与 \(\pi_{\mathsf{lk}}\) 也分别与真实情形不可区分。进一步地，标签 \(L\) 是从 \(\mathbb{Z}_p\) 中均匀随机取样的，对手无法从中区分是哪一个环成员生成了该签名。
+    
+    因此，在整个挑战过程中，对手 \(\mathcal{A}\) 无法获得关于真实签名者身份的额外信息，其最佳策略只能为随机猜测，即
+    \[
+    \Pr[b' = b] = \frac{1}{2},
+    \]
+    从而证明了本框架的匿名性。
+    \end{proof}
+    
+
+\begin{lemma}
+    在 ROM 与 AGM 中，LRS 框架满足不可诬陷性(non-slanderable)。
+\end{lemma}
+
+% \input{C-Appendix/C.3 LRS-non-slanderable}
+\begin{proof}
+    假设存在一个对手 \(\mathcal{A}\)，能够以非忽略概率赢得定义~\ref{definition::nonslanderability} 所描述的不可诬陷性(non-slanderability)游戏。本证明将构造一个模拟器 \(\mathcal{S}\)，利用 \(\mathcal{A}\) 的成功来破坏哈希函数 \(\mathcal{H}_{L}\) 的单向性。具体而言，给定哈希输出 \(h_t\)，模拟器 \(\mathcal{S}\) 的目标是找到一个输入 \(x\)，使得
+    \[
+    \mathsf{h_t} = \mathcal{H}_{L}(x).
+    \]
+    
+    首先，模拟器 \(\mathcal{S}\) 运行
+    \[
+    \mathsf{pp} \gets \mathsf{LRS.Setup}(1^\lambda, 1^n),
+    \]
+    并将公共参数 \(\mathsf{pp}\) 发送给对手 \(\mathcal{A}\)。
+    
+    \textbf{预言机模拟}。
+    \begin{itemize}
+        \item[-] \(\mathsf{KGO}()\)：  
+        每当 \(\mathcal{A}\) 向密钥生成预言机 \(\mathsf{KGO}\) 发出查询时，模拟器 \(\mathcal{S}\) 运行 \(\mathsf{LRS.KeyGen(pp)}\) 生成一对密钥 \((\mathsf{sk}_i, \mathsf{pk}_i)\)，将其添加至列表 \(\mathcal{L}\)，并将 \(\mathsf{pk}_i\) 返回给 \(\mathcal{A}\)。
+        
+        \item[-] \(\mathsf{CO}(\mathsf{pk}_i)\)：  
+        若 \(\mathsf{pk}_i \in \mathcal{L}\)，则 \(S\) 返回对应的私钥 \(\mathsf{sk}_i\)。
+    
+        \item[-] \(\mathsf{SO}(\mathsf{sc}_i, R, \mathsf{pk}_i, \mathsf{m})\)：  
+        对于属于 \(\mathcal{L}\) 的 \(\mathsf{pk}_i\)，模拟器 \(\mathcal{S}\) 取出其对应的私钥 \(\mathsf{sk}_i\)，并调用签名算法生成签名：
+        \[
+        \mathsf{LRS.Sign}(\mathsf{pp}, \mathsf{sk}_i, \mathsf{m}, \mathsf{sc}_i, R) \to \sigma.
+        \]
+        此外，\(\mathcal{S}\) 检查是否有
+        \[
+        \mathcal{H}_{L}(\mathsf{sk}_i, \mathsf{sc}_i) = \mathsf{h_t}.
+        \]
+        若相等，则 \(\mathcal{S}\) 立即输出 \((\mathsf{sk}_i, \mathsf{sc}_i)\)，作为破解 \(\mathcal{H}_{L}\) 单向性的解；并将 \(\sigma\) 返回给 \(\mathcal{A}\)。
+    \end{itemize}
+    
+    \textbf{挑战阶段}。
+    对手 \(\mathcal{A}\) 输出一个作用域标识符(scope identifier) \(\mathsf{sc}\)，一条消息 \(\mathsf{m}\)，一个环 \(R\)，以及其中的某个公钥 \(\mathsf{pk} \in R\)。模拟器 \(\mathcal{S}\) 设置
+    \[
+    L = \mathsf{h_t},
+    \]
+    并生成
+    \[
+    (C_1, o_1) \gets \mathsf{SMA.Com}(\mathsf{pp}_{\text{SMA}}, \phi_\ell),
+    \quad
+    \pi_{\text{SMA}} \gets \mathsf{SMA.Prove}(\mathsf{pp}_{\text{SMA}}, (R, C_1), (\phi_\ell, r); \mathsf{m}).
+    \]
+    然后，\(\mathcal{S}\) 令 \(\mathsf{cc}.x = (\mathsf{sc}, L)\)，并调用底层 \(\mathsf{cc}\Pi\) 的模拟器生成
+    \[
+    (\mathsf{C}', \pi_{\mathsf{cc}}) \gets \mathsf{cc}\Pi.Sim(\mathsf{pp}, \mathsf{cc}.x, \tau).
+    \]
+    接着，令 \(\mathsf{lk}.x = (\mathsf{C}', C_1)\)，调用底层 \(\mathsf{lk}\) 方案的模拟器生成链接证明(linking proof) \(\pi_{\mathsf{lk}}\)。  
+    最终，\(\mathcal{S}\) 返回签名
+    \[
+    \sigma = (C_1, C', \pi_{\text{SMA}}, \pi_{\mathsf{cc}}, \pi_{\mathsf{lk}}, L)
+    \]
+    给 \(\mathcal{A}\)。
+    
+    \textbf{分析}。  
+    若对手 \(\mathcal{A}\) 输出了一个有效签名 \(\sigma'\)，其包含标签 \(L'\)，且满足
+    \[
+    \mathsf{LRS.Verify}(\mathsf{sc}, \sigma', \mathsf{m}', R') = 1,
+    \]
+    并且 \(\mathsf{pk}\) 未曾通过 \(\mathsf{CO}\) 或 \(\mathsf{SO}\) 查询，则模拟器可利用 \(\mathsf{cc}\) 的可提取性(extractability)提取出一个私钥 \(\mathsf{sk}'\)，使得
+    \[
+    L' = \mathcal{H}_{L}(\mathsf{sk}', \mathsf{sc}).
+    \]
+    在此，使用一次性模拟可验证(one-time simulation-sound)的 \(\mathsf{lk}\) 组件，因为在挑战阶段，对手仅能获得一份模拟签名，而在模拟阶段中，所有签名均由诚实算法生成。
+    
+    由于
+    \[
+    \mathsf{LRS.Link}(\mathsf{pp}, \sigma, \sigma', \mathsf{sc}) = 1,
+    \]
+    可得 \(L' = L\)。  
+    因此，模拟器 \(\mathcal{S}\) 成功找到 \((\mathsf{sk}', \mathsf{sc})\)，使得
+    \[
+    \mathcal{H}_{L}(\mathsf{sk}', \mathsf{sc}) = \mathsf{h_t},
+    \]
+    从而破坏了哈希函数 \(\mathcal{H}_{L}\) 的单向性假设。
+    
+    \end{proof}

@@ -1,0 +1,85 @@
+% 若尚未加载三线表支持，请在导言区加入：
+% \usepackage{booktabs}
+
+\textbf{实例化}。本文将 \( \mathsf{cc}\Pi \) 实例化为 \( \mathsf{ccGro16} \)，即在 Groth 方案~\cite{groth2016size} 的基础上引入 commit-carry 机制并结合~\cite{campanelli2019legosnark,BagheryPR20} 中的技术以实现可模拟提取性。同时，将 \( \mathsf{lk}\Pi \) 实例化为~\cite[Sec.~3.3]{KiltzW15} 中的 \( \mathsf{CP}_{\mathsf{link}} \)。  
+之所以可以使用具有不可更新 CRS 的 \( \mathsf{ccGro16} \) 来实例化 \( \mathsf{cc}\Pi \)，原因如下：在 \(\mathsf{Setup}\) 算法中，会首先选择一个双线性群 \(\mathcal{G}\)，随后确定映射 \(\mathcal{M}\) 以及哈希函数 \(\mathcal{H}_{\phi}, \mathcal{H}_{L}\)。一旦上述元素被固定，关系 \(\mathcal{R}_{\mathsf{kos}}\) 也随之唯一确定。这意味着，即使后续不同签名者选择了不同的环，它们也可以共享针对该固定关系 \(\mathcal{R}_{\mathsf{kos}}\) 的同一组 CRS \((\mathsf{ck}_{\mathsf{cc}}, \mathsf{ek}_{\mathsf{cc}}, \mathsf{vk}_{\mathsf{cc}})\)，而无需重新生成。这使得可以采用具有不可更新 CRS 的 cc-SNARK(即 \(\mathsf{ccGro16}\))而非必须使用可更新 CRS 的方案~\cite{groth2018updatable,chiesa2020marlin}，从而获得更优的证明大小与验证效率。
+
+\textbf{效率}。LRS 具有恒定大小的签名，并保持高效的验证开销。具体而言，一份 LRS 签名包含
+\[
+10 \text{ 个 } \mathbb{G}_1 \text{ 元素}, \quad 5 \text{ 个 } \mathbb{G}_2 \text{ 元素}, \quad 1 \text{ 个 } \mathbb{Z}_p \text{ 元素}.
+\]
+在 \(BN254\) 椭圆曲线上，每个 \(\mathbb{Z}_p\) 元素为 32 字节、每个 \(\mathbb{G}_1\) 元素为 33 字节、每个 \(\mathbb{G}_2\) 元素为 65 字节，因此得到的环签名大小为
+\[
+10 \times 33 + 5 \times 65 + 1 \times 32 = 687 \text{ bytes},
+\]
+这是一个与环无关的常数大小签名，达到目前同类工作的先进水平(见表~\ref{table:signature_size})。
+
+\begin{table}[h]\small
+  \centering
+  \footnotesize
+  \caption{签名大小对比（字节）。}
+  \label{table:signature_size}
+  \renewcommand{\arraystretch}{1}
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tabular}{@{}lcccccccccccc@{}}
+    \toprule
+    \textbf{方案} \textbackslash \textbf{用户数量} & $2^3$ & $2^4$ & $2^5$ & $2^6$ & $2^7$ & $2^8$ & $2^9$ & $2^{10}$ & $2^{11}$ & $2^{12}$ & $2^{13}$ & $2^{14}$ \\ \midrule
+    AOS~\cite{Abe2002one} & 288 & 544 & 1056 & 2080 & 4128 & 8224 & 16416 & 32800 & 65568 & 131104 & 262176 & 524160 \\
+    LWW~\cite{liu2004linkable} & 321 & 577 & 1089 & 2113 & 4161 & 8257 & 16449 & 32833 & 65501 & 131137 & 262209 & 524193 \\
+    DKNS~\cite{dodis2004anonymous} & \multicolumn{12}{c}{3840} \\
+    Nguyen~\cite{nguyen2005accumulators} & \multicolumn{12}{c}{1189} \\
+    BDR~\cite{bose2015constant} & \multicolumn{12}{c}{35520} \\
+    GK~\cite{groth2015one} & 716 & 944 & 1172 & 1400 & 1628 & 1856 & 2084 & 2312 & 2540 & 2768 & 2996 & 3224 \\
+    RingCT 3.0~\cite{YuenSLAEZG20} & 653 & 719 & 785 & 851 & 917 & 983 & 1049 & 1115 & 1181 & 1247 & 1313 & 1379 \\
+    Omniring~\cite{lai2019omniring} & 556 & 622 & 688 & 754 & 820 & 886 & 952 & 1018 & 1084 & 1150 & 1216 & 1282 \\
+    CLSAG~\cite{goodell2019concise} & 387 & 643 & 1155 & 2179 & 4227 & 8323 & 16515 & 32899 & 65667 & 131203 & 262275 & 524259 \\
+    DualRing-EC~\cite{lai2019omniring} & 327 & 393 & 459 & 525 & 591 & 657 & 723 & 789 & 855 & 921 & 987 & 1053 \\
+    DualDory~\cite{bootle2022dualdory} & 7273 & 9577 & 11881 & 14185 & 16489 & 18793 & 21097 & 23401 & 25705 & 28009 & 30313 & 32617 \\
+    LLRing-DL~\cite{hui2024llring} & 917 & 1049 & 1181 & 1313 & 1445 & 1577 & 1709 & 1841 & 1973 & 2105 & 2237 & 2369 \\
+    LLRing-P~\cite{hui2024llring} & 11104 & 13408 & 15712 & 18016 & 20320 & 22624 & 24928 & 27232 & 29536 & 31840 & 34144 & 36448 \\
+    % \midrule
+    \textbf{本方案} & \multicolumn{12}{c}{\textbf{687}} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+
+由于 LRS 采用模块化构造，其效率主要取决于 \(\text{SMA}\)、\(\mathsf{cc}\Pi\) 与 \(\mathsf{lk}\Pi\) 三个组件的效率。本文使用第~\ref{sec:sma-opt} 节中优化后的 \(\text{SMA}\)，将 \(\mathsf{cc}\Pi\) 实例化为 \(\mathsf{ccGro16}\)~\cite{campanelli2019legosnark,BagheryPR20}，并将 \(\mathsf{lk}\Pi\) 实例化为~\cite{KiltzW15} 中的 \(\mathsf{CP}_{\mathsf{link}}\)。  
+这些组件本身具有常数通信复杂度，且验证阶段都只需要常数次的配对与群幂运算，因此整体保持常数验证时间。
+
+在 LRS 构造中，\(\mathsf{lk}\Pi\) 只涉及一个承诺值 \(\phi_\ell\) 以及两个承诺 \(C_1\) 和 \(C'\)。将 \(k=1\) 这一具体实例值（承诺值数量）代入第~\ref{sec:pre:zksnarks-varients} 节关于 \(\mathsf{CP}_{\mathsf{link}}\) 的效率参数即可得到表~\ref{tab:lrs:efficiency_detail} 中的对应结果。同时，\(\mathsf{cc}\Pi\) 的开销取决于固定关系 \(\mathcal{R}_{\mathsf{kos}}\) 所对应算术电路 \(\mathcal{C}_{\mathsf{kos}}\) 的规模，也即导线数量 \(w\) 与乘法门数量 \(d\)。表~\ref{tab:lrs:efficiency_detail}中，\(n\) 为环大小上界，\(m\) 为实际环大小, \(w\) 与 \(d\) 分别为关系 \(\mathcal{R}_{\mathsf{kos}}\) 所对应算术电路的导线数与乘法门数。\textsf{Comm.} 表示通信复杂度。
+
+\begin{table}[h]\small
+  \centering
+  \caption{LRS 及其组件的效率对比。}
+  \label{tab:lrs:efficiency_detail}
+  \begin{tabular}{lccc}
+    \toprule
+    & \textsf{Prove/Sign} & \textsf{Verify} & \textsf{Comm.} \\
+    \midrule
+    \textsf{SMA} &
+    \(4n \, \mathbb{G}_1 \text{-Exps},\; 2n \, \mathbb{G}_2 \text{-Exps}\) &
+    \(\begin{array}{@{}c@{}} 5 \, \mathbb{G}_1 \text{-Exps},\; 4 \, \mathbb{G}_2 \text{-Exps}, \\ 9 \, \mathbb{P},\; 3n \, \mathbb{Z}_p \text{-Muls} \end{array}\) &
+    \(4 \, |\mathbb{G}_1|,\; 3 \, |\mathbb{G}_2| \) \\
+    \addlinespace[2pt]
+    \( \mathsf{cc}\Pi \) &
+    \(\begin{array}{@{}c@{}} (2w + d) \, \mathbb{G}_1 \text{-Exps}, \\ w \, \mathbb{G}_2 \text{-Exps} \end{array}\) &
+    \(1 \, \mathbb{G}_2 \text{-Exps},\; 4 \, \mathbb{P} \) &
+    \(\begin{array}{@{}c@{}} 3 \, |\mathbb{G}_1|, \\ 2 \, |\mathbb{G}_2| \end{array}\) \\
+    \addlinespace[2pt]
+    \( \mathsf{lk}\Pi \)  &
+    \( 12 \, \mathbb{G}_1 \text{-Exps} \) &
+    \( 2 \, \mathbb{G}_2 \text{-Exps},\; 4 \, \mathbb{P} \) &
+    \( 2 \, |\mathbb{G}_1| \) \\
+    \textsf{LRS} &
+    \(\begin{array}{@{}c@{}} (4n + 2w + d + 12) \, \mathbb{G}_1 \text{-Exps} \\ (2n + w) \, \mathbb{G}_2 \text{-Exps} \end{array}\) &
+    \(\begin{array}{@{}c@{}} 5 \, \mathbb{G}_1 \text{-Exps},\; 7 \, \mathbb{G}_2 \text{-Exps}, \\ 17 \, \mathbb{P},\; 3n \, \mathbb{Z}_p \text{-Muls} \end{array}\) &
+    \(\begin{array}{@{}c@{}} 10 \, |\mathbb{G}_1|, \\ 5 \, |\mathbb{G}_2|, 1 \, |\mathbb{Z}_p| \end{array}\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+
+综上，所给 LRS 方案具有与环大小无关的恒定签名长度，同时在验证阶段仍保持常数次的双线性配对和群幂运算，具备良好的实用性与可部署性。

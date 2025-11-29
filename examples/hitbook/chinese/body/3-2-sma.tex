@@ -1,0 +1,246 @@
+本协议旨在证明某一承诺的消息确为给定集合中的某个元素，并且在零知识意义下不暴露该元素的位置。整个 \(\text{SMA}\) 协议由四个概率多项式时间算法(\(\textsf{PP-Gen}\), \(\textsf{Com}\), \(\textsf{Prove}\), \(\textsf{Verify}\))组成：
+
+\(\textsf{PP-Gen}\) 如算法~\ref{alg:sma-keygen}所示。该算法由系统初始化者执行，整个系统周期只需执行一次。
+
+\begin{breakablealgorithm}
+  \caption{\textsf{PP-Gen}$(1^{\lambda}, 1^n)$}
+  \label{alg:sma-keygen}
+  \KwIn{安全参数~$\lambda$、集合规模上界~$n$}
+  \KwOut{公共参数~$\mathsf{pp}$}
+  选择 type-3 双线性群系统 \(\mathcal{G} := (p, \mathbb{G}_{1}, \mathbb{G}_2, \mathbb{G}_T, e)\)
+
+  随机采样生成元~$g \sample \mathbb{G}_{1}$、$\bar{g} \sample \mathbb{G}_2$
+
+  随机采样陷门 $\beta \sample \mathbb{Z}_p$
+
+  计算公共参考字符串：\(\mathsf{crs} = \{ (g_i := g^{\beta^i})_{i \in [0, 2n] \setminus \{n+1\}}, (\bar{g}_i := \bar{g}^{\beta^i})_{i \in [0,n]} \}\)
+
+  选择哈希函数组~$\boldsymbol{H}:=(H_s, H_t, H_u, H_{\textrm{agg}})$，并将其建模为随机预言机。其中~$H_s, H_t: \bin^{*} \rightarrow \mathbb{Z}_p^n$，$H_u: \bin^{*} \rightarrow \mathbb{Z}_p$，且~$H_{\textrm{agg}}: \bin^{*} \rightarrow \mathbb{Z}_p^6$
+
+  令~$\mathsf{ck}:=(g, g_1)$~为承诺密钥
+
+  \Return $\mathsf{pp} := \{ \mathsf{crs}, \mathsf{ck}, \boldsymbol{H} \}$
+
+\end{breakablealgorithm}
+
+\(\textsf{Com}\)定义于算法~\ref{alg:sma-com}，由证明者执行。用公共参数中的承诺密钥对某个集合元素 \(\phi_\ell\) 生成 Pedersen 承诺 \(C\) 及其打开值，用来隐藏该元素。
+
+\begin{breakablealgorithm}
+  \caption{\textsf{Com}\((\mathsf{pp}, \phi_\ell)\)}
+  \label{alg:sma-com}
+  \KwIn{公共参数\(\mathsf{pp}\), 待承诺元素\(\phi_\ell \in \mathbb{Z}_p\)}
+  \KwOut{承诺\(C\), 打开信息\(r\)}
+  随机选取盲因子\(r \sample \mathbb{Z}_p\)
+
+  从\(\mathsf{pp}\)解析承诺密钥~\(\mathsf{ck}:=(g, g_1)\)
+
+  计算 Pedersen 承诺 \(C = g^r \cdot g_1^{\phi_\ell}\)
+
+  \Return \(C, r\)
+\end{breakablealgorithm}
+
+\(\textsf{Prove}\)定义于算法~\ref{alg:sma-prove}，由证明者执行。给定公共参数 \(\mathsf{pp}\)、元素集合 \(\Phi\)、以及对其中某个元素的承诺 \(C\)，构造一个零知识成员关系证明 \(\boldsymbol{\pi}\)，证明“承诺中隐藏的确是集合 \(\Phi\) 中的某个元素”，同时不暴露是第几个元素。
+
+\begin{breakablealgorithm}
+  \caption{\textsf{Prove}$(\mathsf{pp}, (\Phi, C), (\phi_\ell, r))$}
+  \label{alg:sma-prove}
+
+  \KwIn{集合 \(\Phi=(\phi_1,\dots,\phi_m)\), 索引\(\ell\in[m]\), Pedersen 承诺 \(C=g^{r}\cdot g_1^{\phi_\ell}$ with $r\in\mathbb{Z}_p\), 集合大小上限参数 \(n\ge m\)}
+  
+  \KwOut{证明 \(\boldsymbol{\pi}=(\bar{C}_b, C_s, \pi)\)}
+
+  令 $\boldsymbol{b}\in\bin^m$ 在索引 $\ell$ 处取 $1$ // 满足 $\langle \boldsymbol{b},\Phi\rangle=\phi_\ell$
+
+  令 $(b_{m+1},\dots,b_n)=\boldsymbol{0}^{n-m}$
+
+  采样 $r_b \sample \mathbb{Z}_p$，承诺向量\(\boldsymbol{b}||(b_{m+1},\dots,b_n)\): \(\bar{C}_b=\bar{g}^{r_b}\cdot\prod_{i=1}^{m}\bar{g}_i^{b_i}=\bar{g}^{r_b}\cdot\bar{g}_\ell\)
+
+  计算 $\boldsymbol{s}=H_s(C,\bar{C}_b)$
+  
+  采样 $r_s\sample\mathbb{Z}_p$, 承诺向量\((b_{n}\cdot s_{n}, \ldots, b_{i}\cdot s_{i}, \ldots, b_{1}\cdot s_{1})\): \(C_s=g^{r_s}\cdot g_{n+1-\ell}^{s_\ell}\)
+
+  \textbf{证明 $C_s$ 的正确性：}
+  设 $\boldsymbol{t}=H_t(\boldsymbol{s},C,\bar{C}_b,C_s)$，计算
+  \[
+  \pi_{eq}=
+  \frac{
+    \displaystyle\prod_{i=1}^{n}
+    \Bigl( g_{\,n+1-i}^{r_b}\!\!\prod_{j\neq i} g_{\,n+1-i+j}^{b_j}\Bigr)^{t_i s_i}
+  }{
+    \displaystyle\prod_{i=1}^{n}
+    \Bigl( g_i^{r_s}\!\!\prod_{j\neq i} g_{\,n+1+i-j}^{s_j b_j}\Bigr)^{t_i}
+  }.
+  \]
+  其应当满足式\eqref{eq:check_pi_eq}
+  \begin{equation}
+    \frac{e\!\left(\prod_{i=1}^{n} g_{\,n+1-i}^{t_i s_i},\, \bar{C}_b\right)}
+          {e\!\left(C_s,\, \prod_{i=1}^{n} \bar{g}_{i}^{t_i}\right)}
+    = e(\pi_{eq}, \bar{g}).
+    \label{eq:check_pi_eq}
+  \end{equation}
+
+  \textbf{证明 $(b_1,\dots,b_n)\in\bin^n$：} 等价于 $\sum_{i=1}^{n} s_i b_i (b_i-1)=0$
+  计算
+  \[
+  \pi_b
+  = g^{r_b r_s}\!
+    \cdot\!
+    \Bigl(\prod_{j=1}^{n} g_{\,n+1-j}^{\,r_b s_j (b_j-1)}\Bigr)
+    \!\!\prod_{i=1}^{n}\!
+    \Bigl( g_i^{\,b_i r_s}
+      \!\!\prod_{j\neq i}\! g_{\,n+1-j+i}^{\,b_i s_j (b_j-1)} \Bigr),
+  \]
+  其应当满足式\eqref{eq:check_pi_b}
+  \begin{equation}
+    e\!\left(C_s\cdot \prod_{j=1}^{n} g_{\,n+1-j}^{-s_j},\, \bar{C}_b\right)
+    = e(\pi_b, \bar{g}).
+    \label{eq:check_pi_b}
+  \end{equation}
+
+  \textbf{证明 $\boldsymbol{b}$ 为 one-hot 向量：}
+  计算
+  \[
+    \pi_o=\prod_{i=1}^{m}\Bigl( g_{\,n+1-i}^{\,r}\prod_{j\neq i} g_{\,n+1-i+j}^{\,b_j} \Bigr),
+  \]
+  其应当满足式\eqref{eq:check_pi_o}
+  \begin{equation}
+    \frac{e\!\bigl(\prod_{i=1}^{m} g_{\,n+1-i},\, \bar{C}_b\bigr)}
+          {e(g_n,\bar{g}_1)}=e(\pi_o,\bar{g}).
+    \label{eq:check_pi_o}
+  \end{equation}
+
+  \textbf{限制 $C$ 不使用 $(g_{n+2},\dots,g_{2n})$：}
+  设
+  \[
+    \pi_{d2}=g_{\,n-1}^{\,r}\, g_{\,n}^{\,\phi_\ell},
+  \]
+  其应当满足式\eqref{eq:check_pi_d2}
+  \begin{equation}
+    e(C,\bar{g}_{\,n-1})=e(\pi_{d2},\bar{g}).
+    \label{eq:check_pi_d2}
+  \end{equation}
+
+  对于 $i\in[2,n]$, 计算 $u_i \gets H_u(i,[2,n],C,\bar{C}_b,C_s)$
+
+  \textbf{进一步限制 $C$ 不使用 $(g_2,\dots,g_n)$：}
+  聚合
+  \[
+    \pi_{d1}=\prod_{i=2}^{n}\bigl( g_{\,n+1-i}^{\,r}\, g_{\,n+2-i}^{\,\phi_\ell}\bigr)^{u_i},
+  \]
+  其应当满足式\eqref{eq:check_pi_d1}
+  \begin{equation}
+    e\!\left(C,\prod_{i=2}^{n}\bar{g}_{\,n+1-i}^{u_i}\right)=e(\pi_{d1},\bar{g}).
+    \label{eq:check_pi_d1}
+  \end{equation}
+
+  \textbf{限制 $\phi_\ell\in\Phi$：}
+  计算
+  \[
+    \pi_{\phi}
+    = g_{\,n}^{-r}\,
+      \prod_{i=1}^{m}
+      \Bigl( g_{\,n+1-i}^{\,\phi_i r_b}
+      \!\!\prod_{j\neq i}\! g_{\,n+1-i+j}^{\,\phi_i b_j} \Bigr),
+  \]
+  其应当满足式\eqref{eq:check_pi_phi}
+  \begin{equation}
+    \frac{e\!\bigl(\prod_{i=1}^{m} g_{\,n+1-i}^{\phi_i},\, \bar{C}_b\bigr)}
+          {e(C,\bar{g}_{\,n})}
+    = e(\pi_{\phi},\bar{g}).
+    \label{eq:check_pi_phi}
+  \end{equation}
+
+  \textbf{聚合所有证明：}
+  设
+  \[
+    \boldsymbol{\delta}
+    =(\delta_{eq},\delta_{b},\delta_{o},\delta_{d2},\delta_{d1},\delta_{\phi})
+    = H_{\text{agg}}(C,\bar{C}_b,C_s),
+  \]
+  计算
+  \[
+    \pi=\pi_{eq}^{\delta_{eq}}
+        \pi_{b}^{\delta_{b}}
+        \pi_{o}^{\delta_{o}}
+        \pi_{d2}^{\delta_{d2}}
+        \pi_{d1}^{\delta_{d1}}
+        \pi_{\phi}^{\delta_{\phi}}.
+  \]
+  \Return $\boldsymbol{\pi}=(\bar{C}_b, C_s, \pi)$
+
+\end{breakablealgorithm}
+
+
+\(\textsf{Verify}\)定义于算法\ref{alg:sma-verify}，由验证者执行，通过一次配对等式的聚合验证来判断证明是否有效，是则输出 \(1\)，否则输出 \(0\)。
+    % -------------------------------------
+\begin{breakablealgorithm}
+  \caption{\textsf{Verify}$(\mathsf{pp}, (\Phi, C), \boldsymbol{\pi})$}
+  \label{alg:sma-verify}
+  \KwIn{集合~$\Phi = (\phi_1, \dots, \phi_m)$, Pedersen 承诺~$C$, 证明 $\boldsymbol{\pi} = (\bar{C}_b, C_s, \pi)$}
+  \KwOut{\(b\in \bin\)}
+  计算\((s_1,\dots,s_n)=H_s(C,\bar{C}_b)\)
+
+  计算\((t_1,\dots,t_n)=H_t(\boldsymbol{s},C,\bar{C}_b,C_s)\)
+
+  对每个~$i\in[2,n]$，计算~$u_i = H_u(i,[2,n],C,\bar{C}_b,C_s)$
+
+  计算\((\delta_{eq},\delta_b,\delta_o,\delta_{d2},\delta_{d1},\delta_{\phi})=H_{\text{agg}}(C,\bar{C}_b,C_s)\)
+
+  对每个~$i\in[m]$，令~$\delta_{o,i}=\delta_o$、$\delta_{\phi,i}=\delta_\phi$
+
+  对每个~$i\in[m+1,n]$，令~$\phi_i=\delta_{o,i}=\delta_{\phi,i}=0$
+
+  \If(){\begin{equation}
+    \frac
+    {e(C_s^{\delta_b} \cdot \prod_{i=1}^{n} g_{n+1-i}^{\delta_{o,i} + (\delta_{eq} \cdot t_i - \delta_{b} ) \cdot s_i + {\delta_{\phi,i} \cdot \phi_i} }, \bar{C}_b)} 
+    {e ( C, \bar{g}_n^{\delta_{\phi}} \bar{g}_{n-1}^{- \delta_{d2}}  \prod_{i=2}^{n} \bar{g}_{n+1-i}^{- \delta_{d1} \cdot u_i} ) \cdot e ( C_s, \prod_{i=1}^{n} \bar{g}_i^{\delta_{eq} \cdot t_i} ) \cdot e (g_n^{\delta_o}, \bar{g}_1)} = e(\pi, \bar{g})
+    \label{eq:final_check}
+  \end{equation}}{
+    \Return \( 1 \)
+  }\Else{%
+    \Return \( 0 \)
+  }
+\end{breakablealgorithm}
+
+\subsection{协议构造思路梳理}
+
+\(\text{SMA}\) 的构造遵循关系式~(\ref{eq:sma-base:sma-relation-specific}) 所描述的约束。具体而言，公式~(\ref{eq:check_pi_eq}) 与~(\ref{eq:check_pi_b}) 共同刻画了承诺 \(\bar{C}_b\) 对应一个二进制向量 \(\boldsymbol{b}\)(即满足 \(\langle \boldsymbol{b}, (\boldsymbol{b} - \boldsymbol{1}) \rangle = 0\))。在此基础上，公式~(\ref{eq:check_pi_o}) 进一步保证 \(\boldsymbol{b}\) 为一个 one-hot 向量，且其唯一的 1 位于前 \(m\) 个位置中(即 \(\langle \boldsymbol{b}, \boldsymbol{1}^m \parallel \boldsymbol{0}^{n-m} \rangle = 1\))。最后，公式~(\ref{eq:check_pi_phi}) 则用于刻画 \(\langle \boldsymbol{b}, \Phi \parallel \boldsymbol{0}^{n-m} \rangle = \phi_\ell\) 的关系，从而表明 \(\phi_\ell \in \Phi\)。
+
+此外，为了在代数群模型下确保协议的模拟可提取性质，引入公式~(\ref{eq:check_pi_d2}) 与~(\ref{eq:check_pi_d1})，以刻画承诺 \(C\) 的结构为\((\phi_\ell, 0, \cdots, 0) \in \mathbb{Z}_p^{2n}\)。其中，公式~(\ref{eq:check_pi_d2}) 约束最后 \(n-1\) 个位置为零，公式~(\ref{eq:check_pi_d1}) 约束第 \(2 \sim n\) 个位置为零。由于公共参数中不存在 \(g_{n+1}\) 项，这两条约束共同确保了承诺 \(C\) 符合上述形式。  
+
+值得强调的是，尽管 \(\text{SMA}\) 的所有组件均基于 \((2n, n)\)-DLOG 假设，但公式~(\ref{eq:check_pi_d2}) 与其他部分不同：它的完备性并不依赖于公共参数中缺少 \(g_{n+1}\) 项，而是依赖于缺少 \((g_{2n+1}, \cdots, g_{3n-1})\)。这一技术此前在基于文献~\cite{libert2010concise} 的方案中尚未被指出。这种设计使得 \(\phi_\ell\) 的承诺可以被放置在第一源群中\footnote{虽然该技术是在集合成员关系证明的背景下提出的，但它同样可应用于区间证明(range proof)，如文献~\cite{libert2023vector} 所述，从而避免必须将区间承诺 \(x \in [0, 2^n - 1]\) 放入第二源群 \(\mathbb{G}_2\) 的限制。}。由于大多数方案出于效率考虑倾向于将承诺置于源群 \(\mathbb{G}_1\) 中，因此该技术具有更高的通用性。
+
+\begin{remark}
+  \label{remark:sma-prove-verify-syntax-extend}
+  注意到，可扩展 \(\mathsf{Prove}\) 与 \(\mathsf{Verify}\) 的算法接口，使其接受额外的标签参数 \(\mathcal{T}\)，即 \(\mathsf{Prove}(\mathsf{pp}, (\Phi, C), (\phi_\ell, r); \mathcal{T})\) 与 \(\mathsf{Verify}(\mathsf{pp}, (\Phi, C), \boldsymbol{\pi}; \mathcal{T})\)。该标签 \(\mathcal{T}\) 用于建立证明与指定上下文之间的绑定关系，仅作为随机预言机的输入以生成随机性，并不影响证明的正确性。这一思想受到 Groth 等人在其基于 \(\Sigma\)-协议的环签名方案~\cite{groth2015one} 中方法的启发，此扩展不会影响 \(\text{SMA}\) 的安全性性质。
+\end{remark}
+
+\subsection{协议效率分析}
+
+\textsf{SMA} 证明仅包含来自 \(\mathbb{G}_{1}\) 的两个元素与来自 \(\mathbb{G}_2\) 的一个元素。  
+证明者的主要计算开销来自于 \(2n\) 次 \(\mathbb{G}_{1}\) 群上的指数运算。  
+具体而言，由于 \(\boldsymbol{b}\) 是 one-hot 向量，计算 \(\bar{C}_b\) 仅需一次 \(\mathbb{G}_2\) 群指数运算，  
+计算 \(C_s\) 仅需两次 \(\mathbb{G}_1\) 群指数运算。  
+此外，证明者还需计算聚合证明 \(\pi\)，但无需先计算所有子证明再进行聚合。  
+事实上，\(\pi\) 可直接表示为 \( g^{P_{\pi}(\beta)} \)，其中 \(P_{\pi}[X]\) 是一个次数为 \(2n\) 的多项式，其定义如下：
+\begin{equation*}
+\begin{aligned}
+P_{\pi}[X] 
+&= \textcolor{blue}{(r_b + \sum_{i=1}^{n} b_i \cdot X^{\ell})} \cdot 
+   \Big( \delta_b r_s  + \sum_{i=1}^{n} 
+   ( \delta_b s_i b_i + \delta_{o,i} + (\delta_{eq} t_i -  \delta_{b} ) s_i + {\delta_{\phi,i} \cdot \phi_i} )  
+   X^{n+1-\ell} \Big) \\
+&\quad - (r + \phi_\ell X) \cdot (\delta_\phi X^n - \delta_{d2} X^{n-1} - \sum_{i=2}^{n} \delta_{d1} u_i X^{n+1-i}) \\
+&\quad - (\sum_{i=1}^{n} \delta_{eq} t_i X^n) \cdot 
+   \textcolor{blue}{( r_s + \sum_{i=1}^{n} b_i s_i \cdot X^{n+1-\ell})} - X^{n+1} \\
+&= \sum_{i=0}^{2n} \theta_i \cdot X^i。
+\end{aligned}
+\end{equation*}
+
+由于随机性 \(\boldsymbol{s}, \boldsymbol{t}, \{u_i\}_{i \in [2,n]}\) 以及聚合系数 \(\boldsymbol{\delta}\)  
+仅依赖于承诺 \((C, \bar{C}_b, C_s)\)，证明者能够唯一恢复多项式 \(P_{\pi}[X]\) 的系数。  
+此外，由于 \(b_i = 0\) 对所有 \(i \in [n] \setminus \{\ell\}\) 均成立，  
+上式中标注为蓝色的多项式仅包含两个非零项，因此恢复 \(P_{\pi}[X]\) 仅需 \(O(n)\) 次 \(\mathbb{Z}_p\) 上的乘法。  
+随后，证明者执行 \(2n\) 次 \(\mathbb{G}_{1}\) 群指数运算即可得到 \(\pi\)。
+
+综上，证明者的总体计算开销为：\(2n + 2\)次\(\mathbb{G}_{1}\)群指数运算, $1$次\(\mathbb{G}_2\)群指数运算, $O(n)$次\(\mathbb{Z}_p\)上的乘法。验证者的计算主要包括：\(n + 1\)次\(\mathbb{G}_{1}\)群指数运算, $2n + 2$次$\mathbb{G}_2$群指数运算, $5$次配对运算。

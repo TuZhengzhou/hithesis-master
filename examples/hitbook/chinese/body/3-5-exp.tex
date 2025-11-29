@@ -1,0 +1,113 @@
+
+% benchmark repeat 1E5
+%   Field Add       85.602µs
+%   Field Mul       1.639737ms
+%   ADD G1          420.409315ms
+%   Exp G1          7.183396803s
+%   ADD G2          506.812884ms
+%   Exp G2          21.986178312s
+%   Pairing         70.049435475s
+
+% no-opt    
+% size  8       16      32      64      128     256     512    1024    2048    4096    8192    16384   32768   65536   131072  262144  524288  1048576
+% prv   1.01    1.04    1.18    1.79    1.83    3.04    5.06   6.94    13.4    21.0    38.0    77.7    141     293     547     1190    2230    4600
+% vrf   5.65    5.88    7.56    7.58    9.40    12.3    19.4   26.5    49.9    72.6    132     271     446     808     1850    3510    7100    12200
+
+% opt
+% size  8       16      32      64      128     256     512     1024    2048    4096    8192    16384   32768   65536   131072  262144  524288  1048576
+% prv   2.62    3.61    4.50    6.14    8.92    13.8    19.8    33.8    63.1    109     200     347     720     1360    2720    5260    10500   20700
+% vrf   8.53    8.30    8.74    8.78    8.70    8.32    9.30    8.51    9.73    9.36    11.5    13      18.5    28.8    48.5    91.4    182     387
+
+
+本节在 \textbf{BN254} 椭圆曲线上对所提出的集合成员关系零知识证明协议(SMA)进行实例化与性能评估。首先，在 BN254 曲线下对有限域运算与群运算进行了基准测试，以获取底层算术开销。随后，分别对章节~\ref{sec:sma-base} 所述的基础 SMA 方案，以及章节~\ref{sec:sma-opt} 中引入验证者计算优化后的 SMA 方案进行了原型实现与性能测试。
+
+系统平台与开发工具配置如下:
+
+\begin{enumerate}[label=\arabic*)]
+    \item 操作系统: Ubuntu 20.04.6 LTS；
+    \item CPU: 13th Gen Intel(R) Core(TM) i5-13500H
+    \item 内存配置: 16 GB RAM；
+    \item 编译器环境:
+        \begin{itemize}
+            \item \texttt{cargo} 版本: 1.82.0(8f40fc59f，2024-08-21)；
+            \item \texttt{rustc} 版本: 1.82.0(f6e511eec，2024-10-15)；
+            \item \texttt{rustup} 版本: 1.27.1(54dd3d00f，2024-04-24)；
+            \item 默认工具链: \texttt{stable-x86\_64-unknown-linux-gnu}；
+        \end{itemize}
+    \item 编程语言: Rust；
+    \item 椭圆曲线库: \texttt{ark-ec} 库中 \texttt{BN254} 椭圆曲线
+\end{enumerate}
+
+\paragraph{基准测试结果概述.}
+在 BN254 实例下，本节对底层算术与双线性运算进行了微基准测试。测试框架将每个操作重复执行 \(10^5\) 次并记录总耗时，结果如表\ref{tab:bn254-bench}。整体趋势如下: 配对(Pairing)开销最大，其后依次为 \(\mathbb{G}_2\) 标量乘(G2 Exp)、\(\mathbb{G}_1\) 标量乘(G1 Exp)、群加法(G1/G2 Add)，而有限域乘法与加法的开销最低。具体地，单次配对约为 \(\mathbb{G}_1\) 标量乘的 \(\sim 9.8\times\)、为 \(\mathbb{G}_2\) 标量乘的 \(\sim 3.2\times\)；\(\mathbb{G}_2\) 标量乘约为 \(\mathbb{G}_1\) 的 \(\sim 3.1\times\)；\(\mathbb{G}_2\) 群加法较 \(\mathbb{G}_1\) 约慢 \(\sim 20\%\)。
+
+\begin{table}[h]\small
+  \centering
+  \caption{BN254 基准测试结果(重复次数：\(10^5\))}
+  \label{tab:bn254-bench}
+  \begin{tabular}{ccc}
+    \toprule
+    \textbf{操作} & \textbf{总耗时(\(10^5\) 次)} & \textbf{单次平均耗时} \\
+    \midrule
+    Field Add & \(85.6\,\mu s\) & \(0.856\,\text{ns}\) \\
+    Field Mul & \(1.63\,\text{ms}\) & \(16.3\,\text{ns}\) \\
+    G1 Add    & \(420\,\text{ms}\) & \(4.20\,\mu s\) \\
+    G1 Exp\footnotemark & \(7.18\,\text{s}\) & \(71.8\,\mu s\) \\
+    G2 Add    & \(506\,\text{ms}\) & \(5.06\,\mu s\) \\
+    G2 Exp\footnotemark[\value{footnote}] & \(21.9\,\text{s}\) & \(219\,\mu s\) \\
+    Pairing   & \(70.0\,\text{s}\) & \(700\,\mu s\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\footnotetext{此处 \text{Exp} 表示群上的“标量乘”(即椭圆曲线上的 \( [k]P \))，而非域上指数。}
+
+上述数据支撑了 SMA 验证阶段的优化策略：将\(O(n)\)群幂的重计算外包给证明者，从而有效降低验证端的“昂贵运算”占比，仅保留 \(O(1)\) 次群幂与固定数量配对(见第~\ref{sec:sma-opt} 节)。
+
+
+\paragraph{原型实现结果概述.}
+
+本节分别对基础方案(Sec.~\ref{sec:sma-base}，记为 \textsf{no-opt})与验证者优化方案(Sec.~\ref{sec:sma-opt}，记为 \textsf{opt})进行了原型实现与基准测试，集合规模从 \(n=8\) 扩展至 \(n=2^{20}=1{,}048{,}576\)。图\ref{fig:sma-prv}和图\ref{fig:sma-vrf}分别展示了两方案在验证端和证明端的用时。
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[scale=0.5]{pic/sma_vrf_time.eps}
+    \caption{验证用时(ms)随环规模 \(n\) 的变化(\textsf{no-opt} vs \textsf{opt})}
+    \label{fig:sma-vrf}
+    \end{figure}
+    
+验证端方面，\textsf{no-opt} 随 \(n\) 线性上升且斜率较大，\textsf{opt} 在中小规模近似“平台”(\(\sim 8\mbox{--}13\)ms)，当 \(n\) 进一步增大时，因 \(O(n)\) 域计算开始主导而呈次线性到线性上升，但仍远低于 \textsf{no-opt}。表\ref{tab:sma-opt-results}总结了不同集合规模下验证端的加速比。
+
+\begin{table}[h]\small
+    \centering
+    \caption{代表性规模下的用时比较（ms）与验证端加速比}
+    \
+    \label{tab:sma-opt-results}
+    \begin{tabular}{c cc cc c}
+      \toprule
+      % \multirow{2}{*}{$n$} & \multicolumn{2}{c}{证明端（ms）} & \multicolumn{2}{c}{验证端（ms）} & \multirow{2}{*}{验证端加速比 no-opt/opt} \\
+      % \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+      %  & no-opt & opt & no-opt & opt &  \\
+      $n$ & no-opt 证明端 & opt 优化后证明端 & no-opt 验证端 & opt 验证端 & 验证端加速比 \\
+      \midrule
+       64            & 1.79 & 6.14   & 7.58   & 8.78  & $0.86\times$ \\
+       128           & 1.83 & 8.92   & 9.40   & 8.70  & $1.08\times$ \\
+       1{,}024       & 6.94 & 33.8   & 26.5   & 8.51  & $3.11\times$ \\
+       4{,}096       & 21.0 & 109    & 72.6   & 9.36  & $7.76\times$ \\
+       32{,}768      & 293  & 1{,}360 & 808    & 28.8  & $28.06\times$ \\
+       1{,}048{,}576 & 4{,}600 & 20{,}700 & 12{,}200 & 387 & $31.53\times$ \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  
+
+% 占位引用，便于在正文插图：用户将自行作图
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.5]{pic/sma_prv_time.eps}
+\caption{证明用时(ms)随环规模 \(n\) 的变化(\textsf{no-opt} vs \textsf{opt})}
+\label{fig:sma-prv}
+\end{figure}
+
+两方案的证明用时随 \(n\) 近似线性增长。优化方案中的证明者用时在全范围内更大，整体耗时为优化前 \(\sim 4\mbox{--}5\times\)。考虑到证明可离线生成、而验证常位于链上或受限环境，\textsf{opt} 的取舍更契合以验证端效率为优先的应用需求。
+
+基准测试显示单次群幂与域乘的耗时相差约 \(4000\times\)，但在 \(\text{SMA}\) 的实验中，验证侧由 \(O(n)\) 群幂替换为 \(O(n)\) 域乘后的实际加速最高仅约 \(30\times\)。这一落差主要源于现代处理器的\text{内存受限}效应：验证流程需要维护 \(O(n)\) 规模的数据，域乘阶段的访存占比显著高于运算本身，导致缓存未命中成为瓶颈。

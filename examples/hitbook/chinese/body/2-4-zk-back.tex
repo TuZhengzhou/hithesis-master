@@ -1,0 +1,181 @@
+零知识证明通常包含证明者和验证者两个角色，其允许证明者通过交互向验证者证明某个陈述的真实性，同时不透露除该陈述“为真”这一事实之外的任何额外信息。换言之，验证者在协议执行结束后只能确信陈述确实成立，而无法从交互过程中推导出关于证明所依赖的秘密证据(witness)或内部结构的任何信息。陈述和证据的形式化定义可以由二元关系给出。对于任意二元关系\(R\)，如果二元组\((x,w)\)满足关系\(R\)，即\(R(x,w)=1\)，那么称$x$为陈述，$w$为陈述$x$的证据。
+
+基于二元关系，给出语言的定义如下。
+
+\begin{definition}[语言(Language)]
+    对于一个 NP 关系\(R\)，关系\(R\)的语言$\mathcal{L}$是满足关系\(R\)的二元组\((x,w)\)中陈述的$x$集合:
+    \[
+        \mathcal{L}=\{x \mid \exists w: R(x,w)=1\}.
+    \]
+\end{definition}
+
+由语言的定义可知，零知识证明中证明陈述$x$的真实性，等价于证明$x$属于其所在二元关系对应的语言\(\mathcal{L}\)。
+
+一个零知识证明协议一般由三个概率多项式时间的交互式算法\((\mathsf{PP\text{-}Gen,Prove,Verify})\)组成，其中\(\mathsf{PP\text{-}Gen}\)是公共参数生成算法，\(\mathsf{Prove}\)是证明算法，\(\mathsf{Verify}\)是验证算法。\(\mathsf{PP\text{-}Gen}\)以安全参数\(\lambda\)为输入，输出公共参数\(pp\)。\(\langle \mathsf{Prove}(s), \mathsf{Verify}(v) \rangle\)表示\(\mathsf{Prove}\)和\(\mathsf{Verify}\)的交互过程，其中\(s,v\)分别是\(\mathsf{Prove}\)和\(\mathsf{Verify}\)的输入。当验证者被说服时，有\(\langle \mathsf{Prove}(s), \mathsf{Verify}(v) \rangle=1\)，否则\(\langle \mathsf{Prove}(s), \mathsf{Verify}(v) \rangle=0\)。
+
+\subsection{证明与论证}
+\label{sec:proof-vs-argument}
+
+经典的零知识证明定义要求的是\text{信息论}的可靠性: 如果陈述$x \notin \mathcal{L}$，那么任意(甚至具有无限计算能力的)证明者都不能让验证者接受，这种体系通常被称为零知识证明(zero-knowledge proof)。
+
+然而，现代零知识系统大多是在\text{计算}安全假设下构造的，即只要求对\text{概率多项式时间}(PPT)的证明者保持可靠性: 若$x \notin \mathcal{L}$，则任何 PPT 证明者使验证者接受的概率都是可忽略的。这类体系被称为\text{零知识论证}(zero-knowledge argument)。
+
+形式上，可以理解为: 
+\[
+\text{信息论零知识证明} \;\supset\; \text{计算零知识论证}.
+\]
+
+本文将主要面向计算安全的场景(后面还会用到随机预言机、PPT 提取器等概念)，因此从这一节起，约定: 若不加说明，“零知识证明”与“零知识论证”统一统称为“零知识证明系统”，并默认其安全性是在 PPT 敌手下成立的计算安全模型。
+
+\subsection{知识的零知识证明}
+\label{sec:zk-proof-of-knowledge}
+
+在上面的模型中，验证者在协议结束时只知道“陈述 $x$ 属于语言 $\mathcal{L}$”，但并不知道证明者是否真的\text{掌握}一个证据 $w$ 使得 $R(x,w)=1$。在很多实际应用中(如身份认证、对签名或密文的所有权证明、链上/链下可验证计算)我还需要保证: 任何能给出一个被验证者接受的证明的证明者，实际上都“知道”一个真正的证据。这就需要引入“知识的零知识证明”。要形式化“证明者确实知道证据”这一点，通常会引入一个提取器(extractor)的思想。
+
+\begin{definition}[知识的零知识证明(ZKPoK)]
+设 $R$ 是一个 NP 关系，$\mathcal{L} = \{x \mid \exists w: R(x,w)=1\}$ 是其对应语言。一个交互式协议\((\mathsf{PP\text{-}Gen}, \mathsf{Prove}, \mathsf{Verify})\)被称为关于关系 $R$ 的知识的零知识证明，如果它同时满足: 
+\begin{enumerate}
+    \item \textbf{完备性(Completeness)}: 若 $(x,w)\in R$，诚实证明者能说服诚实验证者；
+    \item \textbf{零知识性(Zero Knowledge)}: 存在模拟器使验证者学不到除“$x \in \mathcal{L}$”以外的额外信息；
+    \item \textbf{知识稳健性(knowledge soundness)}: 对任意在PPT的、企图欺骗验证者的证明算法 $\adv$，都存在一个 PPT 提取器 $\mathcal{E}^{\adv}$，使得当 $\adv$ 能让验证者接受 $(x,\pi)$ 时，提取器可以(利用 $\adv$ 的行为作为黑盒)\textbf{提取出}一个证据 $w$，并满足
+    \[
+        R(x,w) = 1.
+    \]
+\end{enumerate}
+\end{definition}
+
+在隐私保护签名等场景中，敌手不仅能自己构造证明，还能先看到一批他人生成、能够通过验证的零知识证明。如果敌手能够凭借他人的证明去伪造另一个本不成立的陈述，那么仅知识稳健性就不够了。为此，需要更强的\text{模拟可提取性}(simulation extractability)。其要求即便敌手事先看到了若干条由模拟器生成的证明，仍然不能构造出一个“新的、未曾被模拟过的、但能通过验证器检查”的假证明。一旦敌手构造出来，我们依然能够从中提取到一个合法证据。其形式化定义如下: 
+
+\begin{definition}[模拟可提取性]
+设有一个非交互零知识论证系统
+\[
+(\mathsf{PP\text{-}Gen}, \mathsf{Prove}, \mathsf{Verify})
+\]
+用于证明由公共参数 $\mathsf{pp}$ 参数化的关系 $\mathcal{R}_{\mathsf{pp}}$。若对任意安全参数 $\lambda \in \mathbb{N}$、任意 PPT 敌手 $\adv$，都存在一个 PPT 提取器 $\mathcal{E}_{\adv}$，该提取器能够编程随机预言机 $\mathcal{O}$ 并调用模拟器 $\mathsf{Sim}$，使得下面的概率是可忽略的: 
+\[
+\Pr\left[
+\begin{array}{c}
+(\mathsf{pp},\tau) \gets \mathsf{PP\text{-}Gen}(1^\lambda, \mathsf{lp})\\
+(x,\pi) \gets \adv^{\mathcal{O},\,\mathsf{Sim}(\cdot,\cdot,\tau)}(\mathsf{pp}) \\
+w \gets \mathcal{E}_{\adv}(\mathsf{pp},x,\pi)
+\end{array}
+:\;
+\begin{array}{c}
+\mathsf{Verify}(\mathsf{pp},x,\pi)=1 \\
+\wedge \ (x,w) \notin \mathcal{R}_{\mathsf{pp}} \\
+\wedge \ (x,\pi) \notin Q
+\end{array}
+\right] \le \mathsf{negl}(\lambda),
+\]
+其中 $Q$ 是敌手 $\adv$ 通过向模拟器 $\mathsf{Sim}(\cdot,\cdot,\tau)$ 发起查询而获得的“陈述–证明”对的集合。
+\end{definition}
+
+在上述计算安全的零知识论证模型基础上，进一步去掉交互，仅通过公共参考字符串(Common Reference String, CRS)或Fiat-Shamir变换实现一次性证明与验证，得到非交互式零知识论证系统。
+
+\subsection{zkSNARK 及变体}
+\label{sec:pre:zk-SNARKs}
+
+简洁非交互式零知识知识论证(zero-knowledge Succinct Non-interactive Argument of Knowledge, zkSNARK)~\cite{micali2000computationally,campanelli2019legosnark}是一类在计算安全模型下构造的非交互零知识知识论证。  
+与一般的非交互零知识知识论证相比，zkSNARK 在保持\text{非交互性}与\text{零知识性}的同时，进一步对\text{证明长度}与\text{验证复杂度}提出了更严格的简洁性(Succinct)要求:   
+\[
+|\pi| = \mathsf{poly}(\log |w|), 
+\qquad
+T_{\mathsf{Verify}} = \mathsf{poly}(|x| + \log |w|),
+\]
+其中 $|\pi|$ 表示证明大小，$|x|$ 与 $|w|$ 分别为陈述与证据的长度。换言之，zkSNARK 能够在保持零知识与知识稳健性的同时，实现常数级或对数级长度的证明与高效的验证开销。
+
+本小节将回顾两类与后续方案直接相关的组件: 一是是适用任意 \(\mathsf{NP}\) 关系的 commit-carrying zkSNARK(记为 \(\text{cc-SNARK}\))，二是专门针对承诺一致性关系 \(\mathcal{R}_{\mathsf{link}}\) 的证明系统 \(\mathsf{CP}_{\mathsf{link}}\)。
+
+\paragraph{\(\text{cc-SNARK}\)}
+\label{sec:pre:cc-snark}
+
+直观来看，\(\text{cc-SNARK}\) 是在zkSNARK上再加上“承诺携带能力(commit-carrying)”的一种扩展: 证明不仅要说明“陈述是对的、我知道证据”，还要在证明里绑定住证据的一部分，使得这一部分可以在后续的证明或协议阶段继续被引用。为此，它把证据\(w \;=\; (u, v)\)分成两部分，其中 \(u\) 是要被承诺、并需要在后续步骤中“带着走”的那一部分，所以称为 \text{committed portion}；\(v\) 是只在当前证明中使用、不需要后续携带的那一部分。
+
+证明算法在生成证明的同时，会对 \(u\) 生成一个承诺 \(C\)，并把它和证明一起输出；同时，安全性要求提取器不仅能从有效证明中提取到整个证据 \((u,v)\)，还必须能提取出该承诺的打开值，用以证明“这个承诺确实是对 \(u\) 的承诺”。
+
+\begin{definition}[cc-SNARK~{\cite{campanelli2019legosnark}}]
+设 \(\{\mathcal{R}_{\lambda}\}_{\lambda \in \mathbb{N}}\) 是一族 NP 关系。一个针对该关系族的 \(\text{cc-SNARK}\)(记为 \(\mathsf{cc}\Pi\))由四个概率多项式时间算法\((\mathsf{KG}, \mathsf{Prv}, \mathsf{Vrf}, \mathsf{VerC})\)组成:
+\begin{itemize}
+    \item \(\mathsf{KG}(1^\lambda, \mathcal{R}) \to (\mathsf{pp}, \tau)\): 给定安全参数 \(1^\lambda\) 和待证明的关系 \(\mathcal{R} \in \mathcal{R}_\lambda\)，输出陷门 \(\tau\)和公共参数 \(\mathsf{pp}\)。公共参数通常包括承诺密钥\(\mathsf{ck}\)，证明/求值密钥\(\mathsf{ek}\)和验证密钥\(\mathsf{vk}\)。
+    
+    \item \(\mathsf{Prv}(\mathsf{ek}, x, w) \to (C, \pi; o)\): 给定 \(\mathsf{ek}\)、陈述 \(x\)，以及满足 \(\mathcal{R}(x,w)=1\) 的证据 \(w = (u,v)\)，输出\((C, \pi; o)\)，其中 \(C\) 是对 \(u\) 的承诺，\(o\) 是承诺的打开信息，满足\(\mathsf{VerC}(\mathsf{ck}, C, u, o) = 1\)。
+    
+    \item \(\mathsf{Vrf}(\mathsf{vk}, x, C, \pi) \to b\): 给定 \(\mathsf{vk}\)、陈述 \(x\)、承诺 \(C\) 与证明 \(\pi\)，输出 \(b \in \{0,1\}\)，表示拒绝或接受。
+    
+    \item \(\mathsf{VerC}(\mathsf{ck}, C, u, o) \to b\): 给定承诺密钥 \(\mathsf{ck}\)、承诺 \(C\)、消息 \(u\) 及打开信息 \(o\)，输出 \(b \in \{0,1\}\)，并要求若 \(C\) 确实是对 \(u\) 的承诺，则必有
+    \[
+        \mathsf{VerC}(\mathsf{ck}, C, u, o) = 1.
+    \]
+\end{itemize}
+\end{definition}
+
+一个 cc-SNARK 应当满足完备性、知识稳健性、零知识性、绑定性以及简洁性。本小节重点介绍模拟可提取性和绑定性在 cc-SNARK 中的定义。
+
+\begin{definition}[cc-SNARK 的知识稳健性.]
+\label{def:cc-snark-knowledge-soundness}
+形式化地，对任意 PPT 敌手 \(\adv\)，存在 PPT 提取器 \(\mathcal{E}_{\adv}\)，使得
+\[
+\Pr\left[
+    \begin{array}{c}
+    (\mathsf{pp}, \tau) \gets \mathsf{PP\text{-}Gen}(1^\lambda, \mathcal{R}) \\
+    (x, C, \pi) \gets \adv^{\mathsf{Sim}}(\mathcal{R}, \mathsf{pp}) \\
+    (u, o, v) \gets \mathcal{E}_{\adv}(\mathcal{R}, \mathsf{pp})
+    \end{array}
+    : 
+    \begin{array}{c}
+        \mathsf{Vrf}(\mathsf{vk}, x, C, \pi) = 1 \ \wedge \\
+        (x, C, \pi) \notin Q \\
+        \Bigl( \mathsf{VerC}(\mathsf{ck}, C, u, o) = 0 \ \vee\ (x,(u,v)) \notin \mathcal{R}_{\mathsf{pp}} \Bigr)
+    \end{array}
+\right] \le \mathsf{negl}(\lambda).
+\]
+其中 $Q$ 是敌手 $\adv$ 通过向模拟器 $\mathsf{Sim}$ 发起查询而获得的“陈述–证明”对的集合。
+\end{definition}
+
+\begin{definition}[cc-SNARK 绑定性(Binding)]
+绑定性要求敌手不能让同一个承诺 \(C\) 成功打开到两个不同的消息: 
+\[
+\Pr\left[
+    \begin{array}{c}
+    (\mathsf{pp}, \tau) \gets \mathsf{KG}(1^\lambda, \mathcal{R}) \\
+    (C, u, o, u', o') \gets \adv(\mathcal{R}, \mathsf{pp})
+    \end{array}
+    :
+    \begin{array}{c}
+        \mathsf{VerC}(\mathsf{ck}, C, u, o) = 1 \wedge \\
+        \mathsf{VerC}(\mathsf{ck}, C, u', o') = 1 \wedge u \ne u'
+    \end{array}
+\right] \le \mathsf{negl}(\lambda).
+\]
+\end{definition}
+
+%-------------------------------------------------
+\paragraph{\(\mathsf{CP_{link}}\)}
+\label{sec:pre:cplink}
+
+在很多以“承诺+证明”为核心的协议中，需要证明的不是“这个约束电路被正确求值了”，而是“多个承诺实际上承诺的是同一向量/同一消息”，也就是所谓的\text{commitment linking}。Campanelli 等人提出的 \(\mathsf{CP}_{\mathsf{link}}\) 就是针对这样一个特殊关系 \(\mathcal{R}_{\mathsf{link}}\) 的简洁证明系统~\cite{campanelli2019legosnark, KiltzW15}。
+
+该关系的目标是: 给定
+\[
+C' \quad\text{和}\quad (C_1,\dots,C_l)
+\]
+两组(向量)承诺，证明它们在各自对应的承诺密钥下打开到了同一组向量。形式化地，设每个 \(C_i\) 是用向量承诺密钥 \(\boldsymbol{h} \in \mathbb{G}^n\) 承诺的，长度为 \(n_i \le n\)；\(C'\) 是用另一组密钥 \(\boldsymbol{f} \in \mathbb{G}^m\) 承诺的，长度为 \(\sum_{i=1}^l n_i = m\)；\(o_i, o'\) 分别是它们的打开信息；
+则关系 \(\mathcal{R}_{\mathsf{link}}\) 可以写为: 
+\[
+    \mathcal{R}_{\mathsf{link}}=\left\{
+        \begin{array}{c}
+            \left(C',(C_i)_{i\in[l]};(\boldsymbol{u}_i)_{i\in[l]},(o_i)_{i\in[l]},o' \right): \\
+            \bigwedge_{i \in [l]} C_i = \langle (o_i, \boldsymbol{u}_i), \boldsymbol{h}_{[0,n_i]} \rangle \ \wedge \
+             C' = \langle (o', \boldsymbol{u}_1, \cdots, \boldsymbol{u}_l), \boldsymbol{f} \rangle
+        \end{array}  
+    \right\}.
+\]
+\(\mathsf{CP}_{\mathsf{link}}\) 的语法与一般 SNARK 一致: 
+\begin{itemize}
+    \item \(\mathsf{CP}_{\mathsf{link}}.\mathsf{KG}(1^\lambda, \mathcal{R}_{\mathsf{link}}, \mathsf{ck}', \mathsf{ck}) \to (\mathsf{ek}, \mathsf{vk})\): 用不同的承诺密钥初始化系统；
+    \item \(\mathsf{CP}_{\mathsf{link}}.\mathsf{Prv}(\mathsf{ek}, x, w) \to \pi\): 生成证明；
+    \item \(\mathsf{CP}_{\mathsf{link}}.\mathsf{Vrf}(\mathsf{vk}, x, \pi) \to \{0,1\}\): 验证证明。
+\end{itemize}
+\(\mathsf{CP_{link}}\) 具备(一次性)模拟可提取性与零知识性~\cite{KiltzW15}。证明者需进行一次长度为 (4(m + l + 1)) 的多重群幂运算，并生成两个 \(\GF\) 元素作为证明；验证者需进行一次长度为 (l + 1) 的多重幂运算，并执行 (l + 3) 次配对运算。
+
+本文将主要面向计算安全的场景，因此对应的协议是论证而非证明。但由于“零知识证明”更广为人知，后续统一称之为“证明”。

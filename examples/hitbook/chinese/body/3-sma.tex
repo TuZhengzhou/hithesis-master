@@ -1,0 +1,34 @@
+\chapter{高效集合成员关系零知识证明协议研究}
+\label{sec:sma}
+
+在基于零知识证明构造可链接环签名时，核心验证目标之一是在不透露签名者信息的前提下证明签名者的公钥确实属于给定的环公钥集合，即签名者公钥对环公钥的集合成员关系零知识证明。其代价与环相关，是环签名在大环（特别是大型临时环）场景中性能开销的主导因素。为此，本章首先给出集合成员关系的形式化定义。其次，本章提出具有恒定通信复杂度的集合成员关系零知识证明协议 $\text{SMA}$，并对其安全性进行了分析和证明。随后，使用一种基于 KZG 多项式承诺~\cite{kate2010constant} 的技术，进一步优化了验证者的计算代价，使验证者仅需执行常数次的高代价运算（如指数运算与双线性配对），即可完成验证。最后，本章实现了基础$\text{SMA}$协议和优化协议的原型，并对其性能进行评估。
+
+\section{集合成员关系的形式化定义}
+\input{body/3-1-relation-define}
+
+\section{集合成员关系零知识证明协议 $\text{SMA}$}
+\label{sec:sma-base}
+\input{body/3-2-sma}
+
+\section{安全性分析}
+\input{body/3-3-security}
+
+
+% \section{效率优化}
+\section{验证者计算效率优化}
+\label{sec:sma-opt}
+\input{body/3-4-opt-verifier}
+
+\section{实验与分析}
+\label{sec:sma-exp}
+\input{body/3-5-exp}
+
+% KZG优化前的效率 不强制, 毕竟理论分析在那里
+% KZG优化后的效率
+% \subsection{实验环境}
+% \subsection{实验结果与分析}
+
+\section{本章小结}
+
+% 随集合大小，证明、验证时间的变化，同时通信开销不变
+本章在首先给出集合成员关系\(\mathcal{R}_{\mathsf{pp}}^{\text{SMA}}\)的形式化定义，并引入 one-hot 向量进一步给出其代数化表示。从\(\mathcal{R}_{\mathsf{pp}}^{\text{SMA}}\)出发，本章提出具有恒定通信复杂度的集合成员关系零知识证明协议 $\text{SMA}$，并在附录~\ref{sec:sma-correctness}、附录~\ref{sec:sma-zero-knowledge}和附录~\ref{sec:sma-extractable}对其正确性、零知识性和模拟可提取性质进行了证明。本文考虑协议验证者算力远低于证明者的场景（例如区块链），因此在节~\ref{sec:sma-opt}使用一种基于 KZG 多项式承诺的技术，将验证者的\(O(n)\)高代价群幂运算外包给证明者，取而代之，验证者只需执行恒定次数群幂计算和\(O(n)\)域上的低代价运算即可完成验证。本文在附录~\ref{sec:sma-opt-security-analysis}证明了节~\ref{sec:sma-opt}中方案的安全性。最后，本章实现了基础$\text{SMA}$协议和优化协议的原型。测试结果符合预期，优化协议的验证端计算时间在大集合规模时显著优于优化前，肯定了节~\ref{sec:sma-opt}的工作。

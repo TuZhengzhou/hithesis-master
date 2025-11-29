@@ -1,0 +1,57 @@
+\chapter{可链接环签名方案研究}
+\label{sec:lrs}
+
+本章首先介绍了模块化可链接环签名(Linkable Ring Signature, LRS)总体框架，将环签名的构造拆分为四个待证明的陈述。其次，介绍了 LRS 方案构建所需的密码学组件，定义了其功能和接口。再次，本章依次介绍了环签名框架中各组件的高层交互、正式的 LRS 方案算法描述、方案安全性分析和证明。随后，给出先前抽象组件的一个具体选型，并对其效率进行了理论分析和总结。最后，本章实现了 LRS 方案原型，对其性能进行评估，并将其与现有代表方案进行了对比。
+
+\section{模块化可链接环签名方案总体框架}
+\label{sec:lrs:framework}
+\input{body/4-1-framework}
+
+\section{方案构建所需的密码学组件}
+\label{sec:lrs:building-blocks}
+\input{body/4-2-building-blocks}
+% 把你现在的“模块介绍”整体搬进来
+% 逐条定义：
+% 1) \text{SMA} = (...) 且 Prove/Verify 支持 tag；
+% 2) 哈希 \mathcal{H}_\phi, \mathcal{H}_L;
+% 3) 带 commit-carry 的 SNARK \mathsf{cc\Pi}，给出 \mathcal{R}_{\mathsf{kos}} 定义；
+% 4) 用于承诺一致性的 zkSNARK \mathsf{lk\Pi};
+% 5) 公钥写成 (\mathsf{pk}', \phi)，环 R = (\phi_1,\dots,\phi_m) 的要求。
+% 这节的目标语句可以写成：本节给出第~\ref{sec:lrs:overview} 所需四个功能的具体接口实现。
+
+\section{可链接环签名方案的构造}
+\label{sec:lrs:construction}
+\input{body/4-3-construction}
+
+
+\section{实例化与效率分析}
+\label{sec:lrs:instantiation-efficiency}
+\input{body/4-4-instantiation-efficiency}
+
+% 在本节中，我们基于第~\ref{sec:sma} 节中提出的常数大小集合成员关系证明 \(\text{SMA}\)，给出一个具有高效验证开销的常数大小可链接环签名（linkable ring signature, LRS）的实用构造。
+
+% 我们的构造支持 \text{作用域可链接性}（scoped linkability）~\cite{haque2022logarithmic}。直观来说，若两份签名是由同一签名者在同一作用域（scope，例如上下文字符串）下生成的，则它们是可链接的；而不同作用域下生成的签名则不会互相链接。通过将作用域字符串固定为某个全局字符串，可恢复到传统的可链接性；若将其设置为消息或环，则可分别得到基于消息的可链接性或基于环的可链接性。
+
+
+\section{实验与分析}
+\label{sec::lrs::exp} 
+\input{body/4-5-exp}
+
+\section{本章小结}
+
+本章围绕模块化的可链接环签名展开。首先，节~\ref{sec:lrs:framework}给出总体框架，将签名构造拆分为功能模块：私钥知识证明模块、集合成员证明模块、链接元素正确性模块与消息绑定模块。其次，节~\ref{sec:lrs:building-blocks}定义了所需组件及接口，并说明其交互。在此基础上，章\ref{sec:lrs:construction}形式化给出 \(\text{LRS}=(\mathsf{Setup},\mathsf{KeyGen},\mathsf{Sign},\mathsf{Verify},\mathsf{Link})\) 的算法描述与正确性结论。安全性方面，在 ROM 与 AGM 下，若 \(\text{SMA}\) 与 \(\mathsf{cc}\Pi\) 具零知识与可模拟提取性、\(\mathsf{lk}\Pi\) 具零知识与一次性可模拟提取性，且 \(\mathcal{M},\mathcal{H}_{\phi}\) 单向且抗碰撞、\(\mathcal{H}_{L}\) 建模为随机预言机，则可满足匿名性、作用域可链接性与不可诬陷性。随后，节~\ref{sec:lrs:instantiation-efficiency} 选取 \(\mathsf{ccGro16}\) 与 \(\mathsf{CP}_{\mathsf{link}}\) 对抽象组件进行实例化并结合优化版 \(\text{SMA}\)，获得与环大小无关的常数签名（在 BN254 上约 \(687\) 字节），验证阶段仅需常数次配对与幂运算。最后，基于 Rust 实现原型并进行实验评测。实验结果表明，LRS 在临时环设置下显著降低验证开销；即便在静态环场景下，于中大型环规模（\(2^{8}\!\sim\!2^{16}\)）区间亦保持领先的验证性能。
+
+% 环签名分类
+% 从公私钥生成是否需要可信第三方：
+%   需要：Nguyen05，Nguyen05 的累加器最主要的问题是公私钥生成需要第三方，其累加值的计算也可以通过外包解决
+%   不需要：我们，
+% 公钥在环中的证明依赖的结构：
+%   累加器：Nguyen05，其累加不可以按位打开. 也可以通过多项式外包, 但外包后的系数计算复杂度是 n^2 次乘法，n^2 次加法
+%   默克尔树：
+%   向量承诺：我们，
+%   累加器与向量承诺的核心区别在于是否绑定 “数据位置”，前者聚焦 “集合成员验证”，后者聚焦 “有序数据的位置与值双验证”
+% 临时环、静态环：
+%   临时环情形下，验证者无法进行预计算
+%   静态环情形下，验证者可以预计算
+
+% 可以使用布隆过滤器，快速判断链接元素是否存在

@@ -1,0 +1,64 @@
+\noindent\textbf{正确性证明.}
+设 \( C = g^r \cdot g_1^{\phi_\ell} \)，其中 \( \phi_\ell \in \Phi := (\phi_1, \phi_2, \dots, \phi_m) \)，开启信息为 \( r \in \mathbb{Z}_p \)；令 \( \boldsymbol{b} \in \{0, 1\}^m \) 为指示向量，只在索引 \( \ell \in [1,m] \) 处取值为 \(1\)，其余为 \(0\)；并且 \( \bar{C}_b = \bar{g}^{r_b} \cdot \prod_{i=1}^{m} \bar{g}_i^{b_i} \) 与 \( C_s = g^{r_s} \cdot \prod_{i=1}^{m} g_{n+1-i}^{s_i \cdot b_i} \) 已被正确生成。
+
+\begin{align*}
+    \shortintertext{\textbf{(1) 相除得到式~\eqref{eq:check_pi_eq}}}
+    e\!\left( \prod_{i=1}^{n} g_{n+1-i}^{t_i \cdot s_i}, \bar{C}_b\right)
+    &= \prod_{i=1}^{n} e \!\left( g_{n+1-i}, \bar{C}_b \right) ^{t_i \cdot s_i} \\
+    &= \prod_{i=1}^{n} \Big( e \!\left( g_n, \bar{g}_{1} \right) ^{b_i}
+      \cdot e\!\left( g_{n+1-i}^{r_b} \cdot \!\!\prod_{j \in [n] \setminus \{i\}}\! g_{n+1-i+j}^{b_j}, \bar{g} \right) \Big)^{t_i \cdot s_i} \\
+    &= e \!\left( g_n, \bar{g}_{1} \right)^{\sum_{i=1}^n b_i t_i s_i}
+       \cdot e \!\left( \prod_{i=1}^{n} \big(g_{n+1-i}^{r_b}
+       \!\!\prod_{j \in [n] \setminus \{i\}}\! g_{n+1-i+j}^{b_j}\big)^{t_i s_i}, \bar{g} \right) \\[2mm]
+    e\!\left( C_s, \prod_{i=1}^{n} \bar{g}_{i}^{t_i} \right)
+    &= \prod_{i=1}^{n} e \!\left( g^{r_s} \cdot \!\!\prod_{j=1}^{m}\! g_{n+1-j}^{s_j b_j}, \bar{g}_{i} \right) ^{t_i} \\
+    &= \prod_{i=1}^{n} e \!\left( g_{i}^{r_s} \cdot \!\!\prod_{j=1}^{m}\! g_{n+1-j+i}^{s_j b_j}, \bar{g} \right) ^{t_i} \\
+    &= e \!\left( g_n, \bar{g}_{1} \right)^{\sum_{i=1}^n b_i t_i s_i}
+       \cdot e \!\left( \prod_{i=1}^{n} \big( g_{i}^{r_s}
+       \!\!\prod_{j \in [n] \setminus \{i\}}\! g_{n+1+i-j}^{s_j b_j} \big)^{t_i}, \bar{g} \right)
+    \shortintertext{\textbf{(2) 验证式~\eqref{eq:check_pi_b}}}
+    e \!\left( C_s \!\cdot\! \prod_{j=1}^{n} g_{n+1-j}^{-s_j}, \bar{C}_b\right)
+    &= e\!\left(g^{r_s} \!\!\prod_{j=1}^{n}\! g_{n+1-j}^{s_j (b_j-1)}, \bar{g}^{r_b} \!\!\prod_{i=1}^{n}\! \bar{g}_i^{b_i}\right) \\
+    &= e \!\left( g_n, \bar{g}_{1} \right)^{\sum_{i=1}^n s_j b_j (b_j-1)}
+       \cdot e\!\left(g^{r_b r_s} \!\!\prod_{j=1}^{n}\! g_{n+1-j}^{r_b s_j (b_j - 1)}, \bar{g}\right) \\
+    &\quad \cdot\; e\!\left(\prod_{i=1}^{n}\! \big( g_i^{b_i r_s}
+       \!\!\prod_{j \in [n] \setminus \{i\}}\! g_{n+1-j+i}^{b_i s_j (b_j - 1)}\big), \bar{g}\right) \\
+    &= e\!\left(g^{r_b r_s} \!\!\prod_{j=1}^{n}\! g_{n+1-j}^{r_b s_j (b_j - 1)}
+       \!\!\prod_{i=1}^{n}\! \big( g_i^{b_i r_s}
+       \!\!\prod_{j \in [n] \setminus \{i\}}\! g_{n+1-j+i}^{b_i s_j (b_j - 1)} \big), \bar{g}\right) \\
+    &= e\!\left(\pi_b, \bar{g}\right)
+    \shortintertext{\textbf{(3) 构造 \(\pi_o\) 验证式~\eqref{eq:check_pi_o}}}
+    e \!\left(\prod_{i=1}^{m} g_{n+1-i}, \bar{C}_b\right)
+    &= e \!\left( \prod_{i=1}^{m} g_{n+1-i}, \bar{g}^{r_b}
+       \!\!\prod_{j=1}^{n}\! \bar{g}_j^{b_j}\right) \\
+    &= e\!\left(g_n, \bar{g}_{1} \right)^{\sum_{i=1}^n b_i}
+       \cdot e\!\left(\prod_{i=1}^{m} g_{n+1-i}^{r_b}, \bar{g}\right)
+       \cdot e\!\left(\prod_{i=1}^{m}\! \prod_{j \in [n] \setminus \{i\}}\! g_{n+1-i+j}^{b_j}, \bar{g}\right) \\
+    &= e\!\left(g_n, \bar{g}_{1} \right) \cdot e\!\left(\pi_o, \bar{g}\right)
+    \shortintertext{\textbf{(4) 验证式~\eqref{eq:check_pi_d2}}}
+    e \!\left(C, \bar{g}_{n-1}\right)
+    &= e \!\left(g^r \cdot g_1^{\phi_\ell}, \bar{g}_{n-1}\right)
+       = e\!\left(g_{n-1}^{r} g_{n}^{\phi_\ell}, \bar{g}\right)
+    \shortintertext{\textbf{(5) 构造 \(\pi_{d1}\) 验证式~\eqref{eq:check_pi_d1}}}
+    e \!\left(C,\prod_{i=2}^{n} \bar{g}_{n+1-i}^{u_i}\right)
+    &= \prod_{i=2}^n e\!\left(g^r \cdot g_1^{\phi_\ell}, \bar{g}_{n+1-i}\right)^{u_i} \\
+    &= e\!\left( \prod_{i=2}^{n} \big(g_{n+1-i}^{r} \cdot g_{n+2-i}^{\phi_\ell}\big)^{u_i}, \bar{g}\right)
+       = e\!\left( \pi_{d1}, \bar{g}\right)
+    \shortintertext{\textbf{(6) 验证式~\eqref{eq:check_pi_phi}}}
+    e\!\left( \prod_{i=1}^m g_{n+1-i}^{\phi_i}, \bar{C}_b\right)
+    &= \prod_{i=1}^m e\!\left( g_{n+1-i}^{\phi_i}, \bar{g}^{r_b}
+       \!\!\prod_{j=1}^{n}\! \bar{g}_j^{b_j}\right) \\
+    &= \prod_{i=1}^m e\!\left( g_{n+1-i}^{\phi_i r_b}
+       \!\!\prod_{j=1}^{n}\! g_{n+1-i+j}^{\phi_i b_j}, \bar{g}\right) \\
+    &= e\!\left(g_n, \bar{g}_{1} \right)^{\sum_{i=1}^m \phi_i b_i}
+       \cdot e\!\left( \prod_{i=1}^m \big(g_{n+1-i}^{\phi_i r_b}
+       \!\!\prod_{j=1,j\ne i}^{n}\! g_{n+1-i+j}^{\phi_i b_j}\big), \bar{g}\right)
+  \end{align*}
+
+注意 \(\phi_\ell = \sum_{i=1}^m \phi_i b_i\)，且
+\(e(C, \bar{g}_n) = e(g_n^r, \bar{g}) \cdot e(g_n, \bar{g}_1)^{\phi_\ell}\)，
+因此两式相除得
+\[
+e(\pi_{\phi},\bar{g})
+= \frac{e\!\left(\prod_{i=1}^m g_{n+1-i}^{\phi_i}, \bar{C}_b\right)}{e\!\left(C, \bar{g}_n\right)}.
+\]
